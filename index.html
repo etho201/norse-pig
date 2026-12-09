@@ -1,298 +1,813 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="">
-    <meta name="author" content="Erik Thomsen">
-    <title>Norse Pig - Erik's original Christmas Game</title>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Norse Pig is an original Thomsen family Christmas gift exchange. Five-card poker hands set the seating order, then players challenge each other for the best gifts. Here is how to play.">
+  <meta name="author" content="Erik Thomsen">
+  <meta name="theme-color" content="#0b241d">
+  <title>Norse Pig — A Thomsen Family Christmas Game</title>
+  <link rel="canonical" href="https://etho201.github.io/norse-pig/">
+  <link rel="icon" href="favicon.ico" sizes="any">
+  <link rel="apple-touch-icon" href="images/apple-touch-icon.png">
 
-    <link rel="canonical" href="https://getbootstrap.com/docs/5.0/examples/heroes/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Norse Pig — A Thomsen Family Christmas Game">
+  <meta property="og:description" content="Poker luck. Viking nerve. A little Danish hygge. Five cards decide your seat; one well-timed challenge decides your fate.">
+  <meta property="og:url" content="https://etho201.github.io/norse-pig/">
+  <meta property="og:image" content="https://etho201.github.io/norse-pig/images/og-norse-pig.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Norse Pig — A Thomsen Family Christmas Game">
+  <meta name="twitter:description" content="Poker luck. Viking nerve. A little Danish hygge. Five cards decide your seat; one well-timed challenge decides your fate.">
+  <meta name="twitter:image" content="https://etho201.github.io/norse-pig/images/og-norse-pig.png">
 
-  <style>
-    html, body,main {
-      height: 100%;
-      width: 100%;
-      margin:0;
-      padding:0;
-    }
-    body {
-      background: #1b1b1b;
-      color: #fff;
-      font-family: Arial, sans-serif;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      height: 100vh;
-    }
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..900;1,9..144,400..900&amp;family=Nunito+Sans:ital,opsz,wght@0,6..12,300..900;1,6..12,300..900&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
 
-    .table-container {
-      position: absolute;
-      width: 350px;
-      height: 350px;
-      background: #2e7d32;
-      border-radius: 50%;
-      margin-top: 10%;
-      box-shadow: inset 0 0 20px rgba(125, 124, 124, 0.5);
-    }
-
-    .player {
-      position: absolute;
-      width: 120px;
-      text-align: center;
-      transform: translate(-50%, -50%);
-    }
-
-    .avatar {
-      width: 40px;
-      height: 40px;
-      background: #ffcc80;
-      border-radius: 50%;
-    }
-
-    .info {
-      background: #dddddd;
-      width: 40px;
-      border-radius: 6px;
-      font-size: 14px;
-    }
-
-    .controls {
-      /* margin-top: -27%; */
-      /* margin-left: 50% */
-    }
-
-    button {
-      padding: 8px 16px;
-      font-size: 14px;
-      cursor: pointer;
-      border-radius: 6px;
-      border: none;
-      background: #ff9800;
-      color: #000;
-    }
-  </style>
-    <!-- Bootstrap core CSS -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
-    <!-- Favicons -->
-    <link rel="shortcut icon" type="image/x-icon" href="favicon.ico">
-    <meta name="theme-color" content="#7952b3">
-
-    <style>
-      .bd-placeholder-img {
-        font-size: 1.125rem;
-        text-anchor: middle;
-        -webkit-user-select: none;
-        -moz-user-select: none;
-        user-select: none;
-      }
-
-      @media (min-width: 768px) {
-        .bd-placeholder-img-lg {
-          font-size: 3.5rem;
-        }
-      }
-
-        @media (min-width: 992px) {
-        .rounded-lg-3 { border-radius: .3rem; }
-      }
-
-    </style>
-
-    <!-- Custom styles for this template -->
-    <link href="heroes.css" rel="stylesheet">
-  </head>
-  <body>
-    <main>
-      <section style="background-color: #dddddd">
-        <div class="container col-xxl-8 px-4 py-5">
-            <div class="row align-items-center">
-                <h1 class="col-sm-6 fw-bold lh-1 display-2 text-success text-center">Norse Pig</h1>
-                <div class="col-sm-6 col-lg-6">
-                    <img src="images/norse-pig.png" class="d-block mx-lg-auto img-fluid" alt="Bootstrap Themes" width="450" loading="lazy">
-                </div>
-          </div>       
-            <div class="row flex-lg-row-reverse align-items-center py-3">
-                <p class="lead text-center fw-bold">Norse Pig is a gift exchange game that draws on elements of luck to decide on who gets what.</p>
-            </div>
-        </div>
-      </section>
-
-        <div class="b-example-divider"></div>
-
-        <div class="container col-xxl-8 px-4 py-5">
-            <div class="row flex-lg-row-reverse align-items-center g-3 py-1">
-            <div class="col-lg-12">
-
-              <script>
-                const giftValue = 50;
-
-                // Replace all elements with the class "giftValue" dynamically
-                document.addEventListener("DOMContentLoaded", function () {
-                  const elements = document.querySelectorAll(".giftValue");
-                  elements.forEach((element) => {
-                    element.innerText = giftValue;
-                  });
-                });
-              </script>
-
-              <h3 class="fw-bold lh-1 mb-3 text-danger">Gift Value Requirement: $<span class="giftValue"></span></h1>
-              <ul>
-                  <li>The <strong>paid value (before taxes)</strong> of the gift must be at least <strong>$<span class="giftValue"></span></strong>.</li>
-                  <div class="alert alert-danger" role="alert">
-                    <i class="fas fa-bomb"></i> <strong>Important:</strong> You cannot pay less than $<span class="giftValue"></span> for your gift. It's okay to pay more than $<span class="giftValue"></span> or find a deal for an item that's worth $<script>document.write(giftValue + 20);</script> and only pay $<span class="giftValue"></span>, but you can't pay less than $<span class="giftValue"></span>.
-                  </div> 
-                  <li>Must <strong>surrender receipt (proof of purchase)</strong> showing purchase information to be eligible to play.</li>
-                  <li>You can combine multiple items to reach the value requirement. Just be sure to keep them together as they can't be broken up during the game.</li>
-                  <li>The gift must be gender-neutral. Since the final recipient ultimately has no control over what he/she receives, let's be sure the gifts are not women's earrings or men's underwear. Bring something you think anyone would be happy to have.</li>
-                  <li>All are welcome to play (adults, kids, animals) as long as you bring a gift that meets the criteria. If you bring a gift, you can expect to receive a gift in return.</li>
-                  <li>No digital media items (like movies, music, video games) and no DVDs or Blu-ray. Board games are allowed.</li>
-              </ul>
-            </div>
-            </div>
-        </div>
-
-      <section style="background-color: #dddddd">
-        <div class="container col-xxl-8 px-4 py-5">
-          <div class="row flex-lg-row-reverse align-items-center g-3 py-1">
-            <div class="col-lg-12">
-              <h2 class=" fw-bold lh-1 mb-3 text-success">How to play</h1>
-              
-              <h4>Setup</h2>
-              <ul>
-                  <li>3+ players.</li>
-                  <li>Gifts wrapped in center of table.</li>
-              </ul>
-              
-              <h4>Round 1: Rank Players</h2>
-              <div class="alert alert-info" role="alert">
-                <i class="fa-solid fa-circle-info"></i><strong>Rankings: </strong>A, K, Q, J, 10, 9, 8, 7, 6, 5, 4, 3 and 2
-              </div>
-              <ul>
-                  <li>Deal all players one 5-card poker hand.</li>
-                  <li>Assign rank based on <a href="images/poker-cheatsheet.jpg" target="_blank">hand strength</a>: Person with the strongest hand is the ace, second place is king, third place is queen, and so forth...</li>
-                  <li>Ties: Redeal only tied players until a clear order is established.</li>
-                  <li>Player with the highest rank (ace) picks and opens a gift from the center first, then the king, then the queen, etc...</li>
-              </ul>
-              
-              <h4>Round 2: Challenges</h2>
-              <p>All gifts are now opened.</p>
-              <ul>
-                  <li>Turns proceed in order from the highest rank to lowest among active (non-retired) players. On your turn, you may issue a challenge or pass.</li>
-                  <li>You may challenge only players who are <strong>lower</strong> rank than you. Highest rank can challenge anyone; lowest rank can challenge none.</li>
-                  <li>Resolve: New 5-card poker hand (challenger vs. target).
-                      <ul>
-                          <li><strong>Challenger wins:</strong> Swap gifts. Ranks unchanged. Challenger retires (no further challenges).</li>
-                          <li><strong>Challenger loses:</strong> No gift swap. Swap ranks. Challenger stays active.</li>
-                      </ul>
-                  </li>
-                  <li>After a challenge, if any active players remain, continue with the next turn starting again from the current highest rank among active players.</li>
-              </ul>
-              
-              <h4>End</h2>
-              <ul>
-                  <li>Game ends when one active player remains (the player with the lowest rank).</li>
-                  <li>All keep current gifts.</li>
-              </ul>
-            </div>
-          </div>
-        </div>
-      </section>
-    <!-- Icons -->
-    <script src="https://kit.fontawesome.com/e41e1387d0.js" crossorigin="anonymous"></script>
-
-    <section>
-
-        <div class="container col-xxl-8 px-4 py-5">
-           <div class="row flex-lg-row-reverse align-items-center g-3 py-1">
-            <div class="col-lg-12"> 
-          <h3 class="fw-bold lh-1 mb-3 text-danger">Example</h3>
-          <div >
-          <h4>Round 1</h4>
-          <p>Five players played the poker game and received a ranking based on the hand strength.</p>
-          <img src="images/table.png" alt="poker table" width="300"/>
-    <!-- <div class="table-container " id="table"> -->
-    <!-- Players will be inserted here -->
-  </div>
-    <!-- <div class="controls">
-    <button onclick="deal()">Deal New Cards</button>
-  </div> -->
-</div>
-<div>
-          <h4>Round 2</h4>
-          <p><b>Scenario 1:</b> The player who has the ranking "A" decides to pass. The player retires. Game moves on to the player who has the ranking "K".</p>
- <p><b>Scenario 2:</b> The player who has the ranking "A" decides to challenge the player who has the ranking "J". </p>
-  <ul>
-      <li>If "A" wins, the two players swap gifts. "A" retires. Game moves on to the player who has the ranking "K".</li>
-      <li>If "J" wins, no gifts are swapped. "A" takes over the ranking "J", and "J" takes over the ranking "A". Both players remain active. The new "A" takes an action of passing or challenging.</li>
-    </div>
- <p>When there is only one active player left, the game ends and everybody keeps their current gifts.</p>
-            </div>
-        </div>
-  </div>
-</section>
-<div class="container-fluid bg-danger text-white text-center py-4">
-        <div class="row">
-            <div class="col">
-                <h1 class="display-4">🎄 Have Fun & Merry Christmas! 🎅</h1>
-                <p class="lead mb-0">Wishing you a joyful and peaceful holiday season.</p>
-            </div>
-        </div>
-    </div>
-</main>
-
- <script>
-    const names = [
-      "Alex", "Jordan", "Taylor", "Chris", "Morgan",
-    ];
-
-    const cards = ["A", "K", "Q", "J", "10"];
-
-    const table = document.getElementById("table");
-
-    function shuffle(array) {
-      return array
-        .map(value => ({ value, sort: Math.random() }))
-        .sort((a, b) => a.sort - b.sort)
-        .map(({ value }) => value);
-    }
-
-    function randomName() {
-      return names[Math.floor(Math.random() * names.length)];
-    }
-
-    function deal() {
-      table.innerHTML = "";
-
-      const shuffledCards = shuffle([...cards]).slice(0, 5); // unique cards
-
-      const centerX = 200;
-      const centerY = 200;
-      const radius = 170;
-
-      for (let i = 0; i < 5; i++) {
-        const angle = (2 * Math.PI / 5) * i - Math.PI / 2;
-
-        const x = centerX + radius * Math.cos(angle);
-        const y = centerY + radius * Math.sin(angle);
-
-        const player = document.createElement("div");
-        player.className = "player";
-        player.style.left = `${x}px`;
-        player.style.top = `${y}px`;
-
-        player.innerHTML = `
-          <div class="avatar"></div>
-          <div class="info">
-             ${shuffledCards[i]}
-          </div>
-        `;
-
-        table.appendChild(player);
-      }
-    }
-    deal();
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Game",
+    "name": "Norse Pig",
+    "alternateName": "The Thomsen Family Christmas Gift Exchange",
+    "description": "An original Thomsen family gift exchange game. Five-card poker hands set the seating order, then players challenge one another for the best gifts.",
+    "genre": "Gift exchange card game",
+    "numberOfPlayers": { "@type": "QuantitativeValue", "minValue": 3 },
+    "author": { "@type": "Person", "name": "Erik Thomsen" },
+    "inLanguage": "en"
+  }
   </script>
-    </body>
-</html5>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <div class="print-only" aria-hidden="true">
+    <p class="print-kicker">Norse Pig · Rules</p>
+    <p class="print-url">etho201.github.io/norse-pig</p>
+  </div>
+
+  <!-- Reusable icon sprite -->
+  <svg class="svg-sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="icon-gift" viewBox="0 0 24 24">
+      <path d="M3.5 8.5h17v4h-17z"/>
+      <path d="M5 12.5v8h14v-8"/>
+      <path d="M12 8.5v12"/>
+      <path d="M12 8.5S10.4 3 7.4 3 4 6.6 7.4 8.5"/>
+      <path d="M12 8.5S13.6 3 16.6 3 20 6.6 16.6 8.5"/>
+    </symbol>
+    <symbol id="icon-receipt" viewBox="0 0 24 24">
+      <path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3Z"/>
+      <path d="M9 7.5h6M9 11.5h6M9 15.5h4"/>
+    </symbol>
+    <symbol id="icon-cards" viewBox="0 0 24 24">
+      <rect x="4" y="3" width="10" height="14" rx="1.6"/>
+      <rect x="10" y="7" width="10" height="14" rx="1.6"/>
+      <path d="M15 11.5h1M15 16.5h1"/>
+    </symbol>
+    <symbol id="icon-people" viewBox="0 0 24 24">
+      <circle cx="9" cy="8" r="3"/>
+      <path d="M3.5 20c0-3 2.5-5 5.5-5s5.5 2 5.5 5"/>
+      <path d="M16 5.6a3 3 0 0 1 0 5.8"/>
+      <path d="M17 15.2c2.3.5 4 2.4 4 4.8"/>
+    </symbol>
+    <symbol id="icon-screen-off" viewBox="0 0 24 24">
+      <rect x="3" y="5" width="18" height="12" rx="2"/>
+      <path d="M8 21h8M12 17v4"/>
+      <path d="M4 4l16 16"/>
+    </symbol>
+    <symbol id="icon-bundle" viewBox="0 0 24 24">
+      <rect x="3" y="8" width="18" height="12" rx="1.5"/>
+      <path d="M3 8l3-4h12l3 4M12 8v12"/>
+    </symbol>
+    <symbol id="icon-coin" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="8.5"/>
+      <path d="M12 6.5v11M15 8.8c-.6-.9-1.7-1.4-3-1.4-1.7 0-2.9.9-2.9 2.2 0 3 6 1.5 6 4.4 0 1.4-1.3 2.3-3.1 2.3-1.4 0-2.6-.6-3.1-1.6"/>
+    </symbol>
+    <symbol id="icon-print" viewBox="0 0 24 24">
+      <path d="M7 8V3h10v5"/>
+      <rect x="3" y="8" width="18" height="8" rx="2"/>
+      <path d="M7 14h10v7H7z"/>
+    </symbol>
+    <symbol id="icon-chevron" viewBox="0 0 24 24">
+      <path d="M6 9l6 6 6-6"/>
+    </symbol>
+    <symbol id="icon-arrow" viewBox="0 0 24 24">
+      <path d="M4 12h15M13 6l6 6-6 6"/>
+    </symbol>
+    <symbol id="icon-alert" viewBox="0 0 24 24">
+      <path d="M12 3.5 22 20H2L12 3.5Z"/>
+      <path d="M12 9v5.2M12 17.3v.2"/>
+    </symbol>
+    <symbol id="icon-check" viewBox="0 0 24 24">
+      <path d="M4.5 12.5l5 5L19.5 7"/>
+    </symbol>
+    <symbol id="icon-sparkle" viewBox="0 0 24 24">
+      <path d="M12 2.8l1.9 5.4 5.4 1.9-5.4 1.9L12 17.4l-1.9-5.4L4.7 10l5.4-1.9L12 2.8Z"/>
+      <path d="M19 16.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8.8-2.2Z"/>
+    </symbol>
+    <symbol id="icon-horn" viewBox="0 0 24 24">
+      <path d="M4 6c7 .2 12 4.2 15 12 1.2-4.3.8-8.2-1.2-11C15.8 4.8 12.2 4 8.8 4L4 6Z"/>
+      <path d="M4 6c2.2 3 5.2 5 9.2 6"/>
+      <path d="M4 6v3"/>
+    </symbol>
+    <symbol id="icon-swap" viewBox="0 0 24 24">
+      <path d="M4 8h13M13 4l4 4-4 4"/>
+      <path d="M20 16H7M11 12l-4 4 4 4"/>
+    </symbol>
+    <symbol id="icon-door" viewBox="0 0 24 24">
+      <path d="M5 21V4a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v17"/>
+      <path d="M3 21h18"/>
+      <path d="M12.5 12h.1"/>
+      <path d="M17 12h4M19 9.5l2.5 2.5-2.5 2.5"/>
+    </symbol>
+    <symbol id="icon-help" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="9"/>
+      <path d="M9.4 9.2a2.7 2.7 0 1 1 4.3 2.2c-1 .7-1.6 1.4-1.6 2.7"/>
+      <path d="M12 17.4v.2"/>
+    </symbol>
+    <symbol id="icon-crown" viewBox="0 0 24 24">
+      <path d="M3 8l4 4 5-7 5 7 4-4v10H3V8Z"/>
+      <path d="M5 21h14"/>
+    </symbol>
+    <symbol id="icon-heart" viewBox="0 0 24 24">
+      <path d="M12 21C7.2 17.2 3 13.7 3 9.6A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 9 2.6c0 4.1-4.2 7.6-9 11.4Z"/>
+      <path d="M12 7v14M6.5 9h11"/>
+    </symbol>
+    <symbol id="icon-snow" viewBox="0 0 24 24">
+      <path d="M12 2.5v19M3.8 7.2l16.4 9.6M20.2 7.2 3.8 16.8"/>
+      <path d="M12 6.2 9.8 4M12 6.2 14.2 4M12 17.8 9.8 20M12 17.8 14.2 20"/>
+    </symbol>
+  </svg>
+
+  <header class="site-header" id="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="#top" aria-label="Norse Pig, back to top">
+        <span class="boar-mark brand-mark" aria-hidden="true"></span>
+        <span class="brand-text">Norse Pig</span>
+      </a>
+
+      <nav class="site-nav" aria-label="Primary">
+        <a href="#spirit">The Game</a>
+        <a href="#gift">The Gift</a>
+        <a href="#play">How to Play</a>
+        <a href="#notes">House Rules</a>
+      </nav>
+
+      <button class="btn btn-horn btn-small" type="button" data-skal aria-label="Raise a horn and say skål">
+        <svg class="icon" aria-hidden="true"><use href="#icon-horn"/></svg>
+        <span>Raise a horn</span>
+      </button>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- ============================================================
+         HERO
+    ============================================================= -->
+    <section class="hero" id="top">
+      <canvas class="snow" id="snowfall" aria-hidden="true"></canvas>
+      <div class="hero-inner wrap">
+        <div class="hero-copy">
+          <p class="eyebrow eyebrow--light"><span>An original Thomsen family game</span></p>
+          <h1 class="hero-title">
+            <span class="hero-title-line">Norse</span>
+            <span class="hero-title-line hero-title-accent">Pig</span>
+          </h1>
+          <p class="hero-lede">Poker luck. Viking nerve. A little Danish hygge.</p>
+          <p class="hero-body">Five cards decide your seat. One well-timed challenge decides your fate. Everyone goes home with a gift — and a story worth retelling.</p>
+
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="#play">
+              Learn the rules
+              <svg class="icon" aria-hidden="true"><use href="#icon-arrow"/></svg>
+            </a>
+            <button class="btn btn-ghost" type="button" data-deal-jump>
+              <svg class="icon" aria-hidden="true"><use href="#icon-cards"/></svg>
+              Deal your fate
+            </button>
+          </div>
+
+          <ul class="hero-stats" aria-label="Game at a glance">
+            <li><strong>3+</strong><span>players</span></li>
+            <li><strong>$<span class="giftValue">50</span></strong><span>minimum gift</span></li>
+            <li><strong>5</strong><span>cards each</span></li>
+            <li><strong>1</strong><span>lucky boar</span></li>
+          </ul>
+        </div>
+
+        <div class="hero-art">
+          <svg class="art-halo" viewBox="0 0 420 420" aria-hidden="true" focusable="false">
+            <circle cx="210" cy="210" r="198" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="2 12" opacity=".55"/>
+            <circle cx="210" cy="210" r="174" fill="none" stroke="currentColor" stroke-width=".7" opacity=".4"/>
+            <circle cx="210" cy="210" r="150" fill="none" stroke="currentColor" stroke-width=".7" stroke-dasharray="1 8" opacity=".35"/>
+            <path d="M210 4v18M210 398v18M4 210h18M398 210h18" stroke="currentColor" stroke-width="1" opacity=".5"/>
+            <path d="M64 64l11 11M356 64l-11 11M64 356l11-11M356 356l-11-11" stroke="currentColor" stroke-width="1" opacity=".45"/>
+          </svg>
+
+          <div class="float-card" aria-hidden="true">
+            <span class="float-card-rank">A</span>
+            <span class="float-card-suit">♠</span>
+          </div>
+
+          <figure class="art-frame">
+            <div class="art-mat">
+              <picture>
+                <source type="image/webp" srcset="images/norse-pig-hero-800.webp 800w, images/norse-pig-hero-1200.webp 1200w" sizes="(max-width: 900px) 82vw, 42vw">
+                <img src="images/norse-pig-hero-1200.jpg" width="1200" height="800" alt="The Norse Pig illustration" fetchpriority="high" decoding="async">
+              </picture>
+            </div>
+            <span class="wax-seal" aria-hidden="true"><span>NP</span></span>
+            <figcaption class="art-label">The Boar · Keeper of the Pile</figcaption>
+          </figure>
+        </div>
+      </div>
+
+      <div class="hero-edge" aria-hidden="true">
+        <svg viewBox="0 0 1440 90" preserveAspectRatio="none" focusable="false">
+          <path d="M0,54 C210,94 390,12 620,34 C850,56 1010,88 1200,52 C1300,33 1380,38 1440,52 L1440,90 L0,90 Z" fill="currentColor"/>
+        </svg>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         SPIRIT
+    ============================================================= -->
+    <section class="section spirit" id="spirit">
+      <div class="wrap">
+        <header class="section-head reveal">
+          <p class="eyebrow"><span>The spirit of the game</span></p>
+          <h2>A little luck. A little larceny.<br><em>A lot of Christmas.</em></h2>
+          <p class="lead">Norse Pig is what happens when a Danish Christmas meets a poker table and someone says, &ldquo;What if the gifts could fight?&rdquo; It&rsquo;s a Thomsen family original: part gift exchange, part card game, all good-natured chaos.</p>
+        </header>
+
+        <div class="spirit-grid">
+          <article class="story-panel reveal">
+            <span class="story-mark" aria-hidden="true">&ldquo;</span>
+            <p class="story-kicker">The house rules of hygge</p>
+            <p>Every Yule, the family gathers around a pile of wrapped presents. A hand of poker decides who chooses first. Then the paper comes off, the true gifts are revealed, and the real game begins.</p>
+            <p>There&rsquo;s no bluffing and no skill to hide behind. Just luck, nerve, and the eternal question: <em>is this gift worth challenging your cousin for?</em></p>
+            <blockquote>It isn&rsquo;t about winning. It&rsquo;s about the story you&rsquo;ll tell about the good gift for the next ten years.</blockquote>
+            <p class="story-signature">— The Thomsen table, probably</p>
+            <div class="story-hearts" aria-hidden="true">
+              <svg class="icon" focusable="false"><use href="#icon-heart"/></svg>
+              <svg class="icon" focusable="false"><use href="#icon-heart"/></svg>
+              <svg class="icon" focusable="false"><use href="#icon-heart"/></svg>
+            </div>
+          </article>
+
+          <div class="pillar-stack">
+            <article class="pillar reveal" style="--delay: 60ms">
+              <span class="pillar-num">I</span>
+              <div class="pillar-icon"><svg class="icon" aria-hidden="true"><use href="#icon-cards"/></svg></div>
+              <div>
+                <h3>The Draw</h3>
+                <p>A five-card hand sets the order. Strongest hand takes the Ace seat, then the King, then the Queen. Pure luck — and the first taste of drama.</p>
+              </div>
+            </article>
+            <article class="pillar reveal" style="--delay: 120ms">
+              <span class="pillar-num">II</span>
+              <div class="pillar-icon"><svg class="icon" aria-hidden="true"><use href="#icon-horn"/></svg></div>
+              <div>
+                <h3>The Raid</h3>
+                <p>Once the gifts are open, the highest active seat can challenge a lower seat to a duel of hands. Win and swap gifts, then retire. Lose and swap seats, stay in the hunt.</p>
+              </div>
+            </article>
+            <article class="pillar reveal" style="--delay: 180ms">
+              <span class="pillar-num">III</span>
+              <div class="pillar-icon"><svg class="icon" aria-hidden="true"><use href="#icon-crown"/></svg></div>
+              <div>
+                <h3>The Keep</h3>
+                <p>One player is left standing when the dust settles. Everyone keeps the gift in their hands. The survivor earns the title <strong>Keeper of the Boar</strong> — and bragging rights until next Yule.</p>
+              </div>
+            </article>
+          </div>
+        </div>
+
+        <div class="lore-strip reveal">
+          <span class="boar-mark boar-mark--lore" aria-hidden="true"></span>
+          <div>
+            <p class="eyebrow"><span>Why a pig?</span></p>
+            <h3>Lucky. Stubborn. First to the table.</h3>
+            <p>The boar is the game&rsquo;s patron saint. In Norse myth, the boar is a symbol of abundance and rebirth — a creature that keeps giving. In this family, it&rsquo;s also a reminder not to take the gift exchange too seriously.</p>
+          </div>
+          <p class="lore-aside">No actual pigs are exchanged.<br><span>Usually.</span></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         GIFT
+    ============================================================= -->
+    <section class="section gift-section" id="gift">
+      <div class="wrap">
+        <header class="section-head reveal">
+          <p class="eyebrow"><span>The offering</span></p>
+          <h2>The price of admission is a good gift.</h2>
+          <p class="lead">Everyone who plays brings one wrapped gift. One gift in, one gift out. The boar handles the rest.</p>
+        </header>
+
+        <div class="gift-grid">
+          <div class="gift-intro reveal">
+            <div class="price-card">
+              <span class="price-eyebrow">Minimum paid value</span>
+              <span class="price">$<span class="giftValue">50</span></span>
+              <span class="price-sub">before tax &middot; per player</span>
+              <span class="price-stamp">No receipt, no seat</span>
+            </div>
+            <p class="gift-fine">Spend more if you like. Spend less and the boar gets grumpy.</p>
+            <p class="gift-tip"><svg class="icon" aria-hidden="true"><use href="#icon-sparkle"/></svg> The real test: bring something you&rsquo;d be delighted to take home.</p>
+          </div>
+
+          <div class="gift-rules">
+            <article class="rule-card reveal" style="--delay: 40ms">
+              <div class="rule-icon"><svg class="icon" aria-hidden="true"><use href="#icon-coin"/></svg></div>
+              <div>
+                <h3>Meet the minimum</h3>
+                <p>The <strong>paid value before tax</strong> must be at least <strong>$<span class="giftValue">50</span></strong>. A bargain is fine as long as you actually pay $<span class="giftValue">50</span> or more.</p>
+              </div>
+            </article>
+            <article class="rule-card reveal" style="--delay: 80ms">
+              <div class="rule-icon"><svg class="icon" aria-hidden="true"><use href="#icon-receipt"/></svg></div>
+              <div>
+                <h3>Bring proof</h3>
+                <p>Bring the receipt and hand it to the host with your gift. No receipt, no seat at the table.</p>
+              </div>
+            </article>
+            <article class="rule-card reveal" style="--delay: 120ms">
+              <div class="rule-icon"><svg class="icon" aria-hidden="true"><use href="#icon-bundle"/></svg></div>
+              <div>
+                <h3>One gift, or one bundle</h3>
+                <p>You can combine items to reach $<span class="giftValue">50</span>, but they stay together as a single gift for the whole game. No breaking the bundle apart mid-raid.</p>
+              </div>
+            </article>
+            <article class="rule-card reveal" style="--delay: 160ms">
+              <div class="rule-icon"><svg class="icon" aria-hidden="true"><use href="#icon-people"/></svg></div>
+              <div>
+                <h3>For anyone at the table</h3>
+                <p>Skip the size-specific, anatomy-specific, or very personal. The recipient has no control over what they get, so bring something anyone would be glad to unwrap.</p>
+              </div>
+            </article>
+            <article class="rule-card reveal" style="--delay: 200ms">
+              <div class="rule-icon"><svg class="icon" aria-hidden="true"><use href="#icon-screen-off"/></svg></div>
+              <div>
+                <h3>No screens</h3>
+                <p>No movies, music, video games, DVDs, or Blu-rays. Board games are welcome. Yes, a board game is technically media. You know what we mean.</p>
+              </div>
+            </article>
+            <article class="rule-card reveal" style="--delay: 240ms">
+              <div class="rule-icon"><svg class="icon" aria-hidden="true"><use href="#icon-gift"/></svg></div>
+              <div>
+                <h3>Everyone&rsquo;s welcome</h3>
+                <p>Adults, kids, and well-behaved pets may join the table. Every human who brings a gift gets a gift. Pets are on moral support.</p>
+              </div>
+            </article>
+          </div>
+        </div>
+
+        <div class="alert-card reveal" role="note">
+          <svg class="icon alert-icon" aria-hidden="true"><use href="#icon-alert"/></svg>
+          <p><strong>The $<span class="giftValue">50</span> is a floor, not a ceiling.</strong> You can&rsquo;t pay less than $<span class="giftValue">50</span>, but you can pay more — or find a $<span class="giftValuePlus20">70</span> gift for $<span class="giftValue">50</span>. The receipt just has to show at least $<span class="giftValue">50</span> paid before tax.</p>
+        </div>
+
+        <div class="checklist-card reveal">
+          <div class="checklist-head">
+            <p class="eyebrow"><span>Before you wrap</span></p>
+            <h3>The Yule-readiness check</h3>
+            <p>Six small checks. One very smug boar.</p>
+          </div>
+
+          <fieldset class="checklist">
+            <legend class="sr-only">Gift readiness checklist</legend>
+            <label class="check">
+              <input type="checkbox" data-check>
+              <span class="check-box" aria-hidden="true"><svg class="icon" focusable="false"><use href="#icon-check"/></svg></span>
+              <span class="check-text">I spent at least $<span class="giftValue">50</span> before tax.</span>
+            </label>
+            <label class="check">
+              <input type="checkbox" data-check>
+              <span class="check-box" aria-hidden="true"><svg class="icon" focusable="false"><use href="#icon-check"/></svg></span>
+              <span class="check-text">I have the receipt ready for the host.</span>
+            </label>
+            <label class="check">
+              <input type="checkbox" data-check>
+              <span class="check-box" aria-hidden="true"><svg class="icon" focusable="false"><use href="#icon-check"/></svg></span>
+              <span class="check-text">It&rsquo;s wrapped and unmarked.</span>
+            </label>
+            <label class="check">
+              <input type="checkbox" data-check>
+              <span class="check-box" aria-hidden="true"><svg class="icon" focusable="false"><use href="#icon-check"/></svg></span>
+              <span class="check-text">It&rsquo;s one gift — or a bundle that stays together.</span>
+            </label>
+            <label class="check">
+              <input type="checkbox" data-check>
+              <span class="check-box" aria-hidden="true"><svg class="icon" focusable="false"><use href="#icon-check"/></svg></span>
+              <span class="check-text">Anyone at the table would be glad to get it.</span>
+            </label>
+            <label class="check">
+              <input type="checkbox" data-check>
+              <span class="check-box" aria-hidden="true"><svg class="icon" focusable="false"><use href="#icon-check"/></svg></span>
+              <span class="check-text">It&rsquo;s screen-free (board games welcome).</span>
+            </label>
+          </fieldset>
+
+          <div class="checklist-status">
+            <div class="meter" role="progressbar" aria-label="Gift readiness" aria-valuemin="0" aria-valuemax="6" aria-valuenow="0" aria-valuetext="0 of 6 checks complete" id="check-meter">
+              <span class="meter-fill" id="check-fill"></span>
+            </div>
+            <p id="check-message" aria-live="polite">0 of 6 ready.</p>
+            <div class="ready-seal" id="ready-seal" aria-hidden="true">
+              <svg class="icon" focusable="false"><use href="#icon-crown"/></svg>
+              <span>Boar<br>approved</span>
+            </div>
+          </div>
+        </div>
+
+        <p class="host-note reveal"><strong>Host&rsquo;s note:</strong> playing with kids? Add a family-friendly rule before the first deal — no alcohol, no grown-up-only gifts. Say it in the invitation so nobody has to guess. <a href="#notes">See the fine print.</a></p>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         HOW TO PLAY
+    ============================================================= -->
+    <section class="section play-section" id="play">
+      <div class="wrap">
+        <header class="section-head section-head--split reveal">
+          <div>
+            <p class="eyebrow"><span>How to play</span></p>
+            <h2>Three acts, one very lucky pig.</h2>
+            <p class="lead">The whole game fits on one page. The arguments about the good gift may last until New Year&rsquo;s.</p>
+          </div>
+          <button class="btn btn-outline btn-small no-print" type="button" data-print>
+            <svg class="icon" aria-hidden="true"><use href="#icon-print"/></svg>
+            Print the rules
+          </button>
+        </header>
+
+        <ol class="steps">
+          <li class="step-card reveal" style="--delay: 40ms">
+            <span class="step-num">01</span>
+            <div class="step-icon"><svg class="icon" aria-hidden="true"><use href="#icon-cards"/></svg></div>
+            <h3>The Draw</h3>
+            <p>Deal everyone a five-card poker hand. Strongest hand takes the Ace seat, next the King, and so on. Then pick and open a gift in seat order.</p>
+          </li>
+          <li class="step-card reveal" style="--delay: 100ms">
+            <span class="step-num">02</span>
+            <div class="step-icon"><svg class="icon" aria-hidden="true"><use href="#icon-horn"/></svg></div>
+            <h3>The Raid</h3>
+            <p>All gifts are open. Starting with the highest active seat, challenge a lower seat or pass. Win: swap gifts and retire. Lose: swap seats and stay in.</p>
+          </li>
+          <li class="step-card reveal" style="--delay: 160ms">
+            <span class="step-num">03</span>
+            <div class="step-icon"><svg class="icon" aria-hidden="true"><use href="#icon-crown"/></svg></div>
+            <h3>The Keep</h3>
+            <p>When one active player remains, the game ends. Everyone keeps what they&rsquo;re holding. The last player is the Keeper of the Boar.</p>
+          </li>
+        </ol>
+
+        <p class="setup-strip reveal">
+          <span><strong>You&rsquo;ll need:</strong> one standard deck &middot; 3+ players &middot; one wrapped gift each &middot; a scorepad (or a napkin) for the seat order.</span>
+        </p>
+
+        <!-- ROUND 1 -->
+        <div class="round-panel reveal" id="round-1">
+          <div class="round-head">
+            <span class="round-badge">Round 1</span>
+            <h3>The Draw</h3>
+            <p>Luck deals the seating chart. The strongest poker hand takes the best seat — and the first pick of the pile.</p>
+          </div>
+
+          <div class="round-grid">
+            <div class="round-rules">
+              <ol class="rule-list">
+                <li><span>Deal each player a five-card poker hand.</span></li>
+                <li><span>Compare hands. Strongest hand becomes the <strong>Ace</strong>, second the <strong>King</strong>, third the <strong>Queen</strong>, and so on down the line.</span></li>
+                <li><span>The Ace picks and opens a gift from the pile first, then the King, then the Queen, and so on. Every gift is opened before Round 2.</span></li>
+                <li><span><strong>Ties:</strong> redeal the tied players until the order is clear. (More on this in the <a href="#notes">fine print</a> — it&rsquo;s the sneakiest rule in the game.)</span></li>
+              </ol>
+
+              <div class="seat-callout">
+                <p><strong>Seat order:</strong> <span class="seat-sequence">A <span class="suit-red">♥</span> K <span class="suit-red">♦</span> Q <span class="suit-black">♣</span> J <span class="suit-black">♠</span> 10 9 8 7 6 5 4 3 2</span></p>
+                <p><strong>Hand strength:</strong> royal flush down to high card. When in doubt, use the cheat sheet.</p>
+                <a class="text-link" href="images/poker-cheatsheet.jpg" target="_blank" rel="noopener">
+                  Open the poker hand cheat sheet
+                  <svg class="icon" aria-hidden="true"><use href="#icon-arrow"/></svg>
+                </a>
+              </div>
+
+              <details class="hand-ladder">
+                <summary>
+                  <span>Hand rankings, quick reference</span>
+                  <svg class="icon icon-chevron" aria-hidden="true"><use href="#icon-chevron"/></svg>
+                </summary>
+                <ol>
+                  <li><span class="hand-rank">1</span><div><strong>Royal flush</strong><span>A, K, Q, J, 10 — all one suit.</span></div></li>
+                  <li><span class="hand-rank">2</span><div><strong>Straight flush</strong><span>Five in a row, all one suit.</span></div></li>
+                  <li><span class="hand-rank">3</span><div><strong>Four of a kind</strong><span>Four cards of the same rank.</span></div></li>
+                  <li><span class="hand-rank">4</span><div><strong>Full house</strong><span>Three of a kind plus a pair.</span></div></li>
+                  <li><span class="hand-rank">5</span><div><strong>Flush</strong><span>Five cards of one suit, any order.</span></div></li>
+                  <li><span class="hand-rank">6</span><div><strong>Straight</strong><span>Five in a row, mixed suits. Aces can be high or low.</span></div></li>
+                  <li><span class="hand-rank">7</span><div><strong>Three of a kind</strong><span>Three cards of one rank.</span></div></li>
+                  <li><span class="hand-rank">8</span><div><strong>Two pair</strong><span>Two different pairs.</span></div></li>
+                  <li><span class="hand-rank">9</span><div><strong>Pair</strong><span>Two cards of one rank.</span></div></li>
+                  <li><span class="hand-rank">10</span><div><strong>High card</strong><span>None of the above. It happens to everyone.</span></div></li>
+                </ol>
+              </details>
+            </div>
+
+            <div class="dealer" id="dealer">
+              <div class="dealer-head">
+                <div>
+                  <p class="eyebrow eyebrow--light"><span>Try it</span></p>
+                  <h4>Deal yourself a seat</h4>
+                </div>
+                <span class="dealer-badge">5&ndash;8 players</span>
+              </div>
+              <p class="dealer-note">Five cards. One seat. The strongest hand picks first. Where would the boar put you?</p>
+
+              <div class="your-hand" id="your-hand" aria-label="Your poker hand"></div>
+              <p class="your-result" id="your-result" aria-live="polite">Press deal to see your fate.</p>
+              <ol class="seat-list" id="seat-list" aria-label="Seat order for this deal"></ol>
+
+              <button class="btn btn-primary btn-deal" type="button" id="deal-btn" disabled>
+                <svg class="icon" aria-hidden="true"><use href="#icon-cards"/></svg>
+                <span id="deal-label">Deal my fate</span>
+              </button>
+              <p class="dealer-fine">Demo only. In the real game, every player gets a hand from the same deck.</p>
+              <noscript><p class="dealer-fine">The interactive dealer needs JavaScript. The rules above work just fine with a real deck.</p></noscript>
+            </div>
+          </div>
+        </div>
+
+        <!-- ROUND 2 -->
+        <div class="round-panel round-panel--raid reveal" id="round-2">
+          <div class="round-head">
+            <span class="round-badge round-badge--raid">Round 2</span>
+            <h3>The Raid</h3>
+            <p>All gifts are open. Now you know exactly what&rsquo;s worth fighting for.</p>
+          </div>
+
+          <div class="round-grid">
+            <div class="round-rules">
+              <ol class="rule-list">
+                <li><span>Turns start with the <strong>highest-ranked active player</strong> and move in rank order among active players.</span></li>
+                <li><span>On your turn, <strong>challenge</strong> a lower-ranked active player or <strong>pass</strong>.</span></li>
+                <li><span><strong>Passing means retiring</strong> with the gift you&rsquo;re holding. Retirement is permanent — and safe.</span></li>
+                <li><span>After every challenge, the turn resets to the highest active seat.</span></li>
+                <li><span>You can only challenge lower-ranked active players. The lowest active seat has no legal challenge and must pass.</span></li>
+              </ol>
+
+              <div class="ladder" aria-label="Example challenge options for five players">
+                <p class="ladder-title">Who can challenge whom? <span>(Five-seat example)</span></p>
+                <div class="ladder-row"><span class="seat-chip">A</span><span class="ladder-arrow" aria-hidden="true">→</span><span class="target-chips"><span>K</span><span>Q</span><span>J</span><span>10</span></span></div>
+                <div class="ladder-row"><span class="seat-chip">K</span><span class="ladder-arrow" aria-hidden="true">→</span><span class="target-chips"><span>Q</span><span>J</span><span>10</span></span></div>
+                <div class="ladder-row"><span class="seat-chip">Q</span><span class="ladder-arrow" aria-hidden="true">→</span><span class="target-chips"><span>J</span><span>10</span></span></div>
+                <div class="ladder-row"><span class="seat-chip">J</span><span class="ladder-arrow" aria-hidden="true">→</span><span class="target-chips"><span>10</span></span></div>
+                <div class="ladder-row"><span class="seat-chip seat-chip--low">10</span><span class="ladder-arrow" aria-hidden="true">→</span><span class="no-target">no one</span></div>
+                <p class="ladder-note">In a bigger game, &ldquo;lower&rdquo; means every active seat below you. The lowest active seat has no legal challenge.</p>
+              </div>
+            </div>
+
+            <div class="resolution-stack">
+              <article class="resolution resolution--win">
+                <div class="resolution-label"><svg class="icon" aria-hidden="true"><use href="#icon-swap"/></svg> If the challenger wins</div>
+                <h4>Swap gifts. Ranks stay.</h4>
+                <p>The challenger takes the target&rsquo;s gift, hands over their own, and <strong>retires</strong>. That gift is locked in.</p>
+              </article>
+
+              <article class="resolution resolution--lose">
+                <div class="resolution-label"><svg class="icon" aria-hidden="true"><use href="#icon-horn"/></svg> If the challenger loses</div>
+                <h4>No swap. Swap seats.</h4>
+                <p>Nobody swaps gifts. The two players <strong>swap ranks</strong>, the challenger stays active, and the hunt continues.</p>
+              </article>
+
+              <article class="resolution resolution--pass">
+                <div class="resolution-label"><svg class="icon" aria-hidden="true"><use href="#icon-door"/></svg> If you pass</div>
+                <h4>Retire. Keep what you hold.</h4>
+                <p>You leave the game with your current gift. No more turns, no more risk. Sometimes the smartest raid is no raid at all.</p>
+              </article>
+
+              <article class="resolution resolution--tie">
+                <div class="resolution-label"><svg class="icon" aria-hidden="true"><use href="#icon-help"/></svg> If the hands tie</div>
+                <h4>The rules don&rsquo;t say.</h4>
+                <p>Seriously. Pick a house rule before the first deal — defender wins, or redeal both hands. <a href="#notes">Settle it here.</a></p>
+              </article>
+            </div>
+          </div>
+
+          <div class="scenario-block">
+            <div class="scenario-head">
+              <p class="eyebrow"><span>Play it out</span></p>
+              <h4>Two ways the first turn can go.</h4>
+              <p>Five players, five gifts, one very tense living room.</p>
+            </div>
+
+            <div class="scenario-grid">
+              <article class="scenario">
+                <div class="scenario-top">
+                  <span class="scenario-tag">Scenario 1</span>
+                  <h5>The Ace passes.</h5>
+                </div>
+                <ol class="mini-steps">
+                  <li><span>1</span><p>The Ace passes and retires, locking in the gift in their hands.</p></li>
+                  <li><span>2</span><p>The turn moves to the King, the highest active seat.</p></li>
+                  <li><span>3</span><p>The game continues until one active player remains.</p></li>
+                </ol>
+                <p class="scenario-outcome">Safe. Final. Slightly smug.</p>
+              </article>
+
+              <article class="scenario scenario--drama">
+                <div class="scenario-top">
+                  <span class="scenario-tag">Scenario 2</span>
+                  <h5>The Ace challenges the Jack.</h5>
+                </div>
+                <div class="scenario-branch scenario-branch--win">
+                  <span class="branch-label">If the Ace wins</span>
+                  <p>The two swap gifts. The Ace retires with the Jack&rsquo;s gift. Ranks stay put. The King is next.</p>
+                </div>
+                <div class="scenario-branch scenario-branch--lose">
+                  <span class="branch-label">If the Ace loses</span>
+                  <p>No gift swap. The Ace and Jack swap seats. Both stay active. The new Ace — the former Jack — acts next.</p>
+                </div>
+                <p class="scenario-outcome">High risk. High drama. Very on-brand.</p>
+              </article>
+            </div>
+          </div>
+
+          <div class="endgame-card">
+            <span class="boar-mark boar-mark--end" aria-hidden="true"></span>
+            <p class="eyebrow eyebrow--light"><span>The end</span></p>
+            <h4>One player left. Everyone keeps their gift.</h4>
+            <p>The last active player is the <strong>Keeper of the Boar</strong>. No extra prize — just the title, the glory, and the right to tell this story every year.</p>
+            <p class="endgame-small">Gloat responsibly.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         NOTES
+    ============================================================= -->
+    <section class="section notes-section" id="notes">
+      <div class="wrap">
+        <header class="section-head reveal">
+          <p class="eyebrow"><span>The boar&rsquo;s fine print</span></p>
+          <h2>A few details worth settling before the first deal.</h2>
+          <p class="lead">The original rules are short and joyful. These are the edge cases that tend to surface after the second glass of gl&oslash;gg — with suggested house rulings. Pick them, print them, or argue about them now instead of halfway through the game.</p>
+        </header>
+
+        <div class="notes-grid">
+          <details class="note reveal">
+            <summary>
+              <span class="note-num">01</span>
+              <span class="note-title">A challenge ends in a tie. Now what?</span>
+              <svg class="icon icon-chevron" aria-hidden="true"><use href="#icon-chevron"/></svg>
+            </summary>
+            <div class="note-body">
+              <p>The original rules don&rsquo;t say what happens when the challenger and target draw hands of equal strength. Agree on one of these before the first deal:</p>
+              <ul>
+                <li><strong>Defender wins.</strong> Quick, clean, and favors the player whose gift is on the line.</li>
+                <li><strong>Redeal both hands.</strong> Dramatic, but it can take a few rounds — and every redeal is another chance for fate to change its mind.</li>
+              </ul>
+              <p class="house-pick"><span>House ruling</span> Defender wins. One deal, no waiting.</p>
+            </div>
+          </details>
+
+          <details class="note reveal">
+            <summary>
+              <span class="note-num">02</span>
+              <span class="note-title">Does passing really mean retiring?</span>
+              <svg class="icon icon-chevron" aria-hidden="true"><use href="#icon-chevron"/></svg>
+            </summary>
+            <div class="note-body">
+              <p>Yes. The example makes it official: passing retires you. Retirement is permanent. You keep the gift you&rsquo;re holding and take no more turns.</p>
+              <p>That makes passing a real strategic choice. If you&rsquo;re already holding the best gift on the table, passing is how you lock it in before somebody raids you for it.</p>
+            </div>
+          </details>
+
+          <details class="note reveal">
+            <summary>
+              <span class="note-num">03</span>
+              <span class="note-title">Can a retired player be challenged?</span>
+              <svg class="icon icon-chevron" aria-hidden="true"><use href="#icon-chevron"/></svg>
+            </summary>
+            <div class="note-body">
+              <p>No. &ldquo;The highest seat can challenge anyone&rdquo; means any <em>active</em> player below them. A retired player is out — safe from challenges and keeping the gift they retired with.</p>
+              <p>This is the rule that makes retiring meaningful. Without it, passing would be a trap instead of a tactic.</p>
+            </div>
+          </details>
+
+          <details class="note reveal">
+            <summary>
+              <span class="note-num">04</span>
+              <span class="note-title">How many players can play?</span>
+              <svg class="icon icon-chevron" aria-hidden="true"><use href="#icon-chevron"/></svg>
+            </summary>
+            <div class="note-body">
+              <p>One standard deck deals five cards to at most <strong>10 players</strong>. For 11 or more, use a second deck and accept that duplicate cards can appear, or deal fewer cards per player.</p>
+              <p>The 13 seat names (A through 2) also run out after 13 players. For a bigger table, switch to plain numbers: Seat 1, Seat 2, Seat 3&hellip;</p>
+            </div>
+          </details>
+
+          <details class="note reveal">
+            <summary>
+              <span class="note-num">05</span>
+              <span class="note-title">The tie-redeal changed the whole ranking.</span>
+              <svg class="icon icon-chevron" aria-hidden="true"><use href="#icon-chevron"/></svg>
+            </summary>
+            <div class="note-body">
+              <p>This is the sneaky one. If two players tie for the top and only they redeal, their new hands might be weaker than the player who was third. The original rule only reorders the tied players — it doesn&rsquo;t say to re-rank the whole table.</p>
+              <p>Cleaner options: draw a single card to break the tie without replacing the tied hands, or redeal the whole table. Either way, write it down before the deal.</p>
+              <p class="house-pick"><span>House ruling</span> One card each breaks the tie. Hands stay as dealt; the field never shifts.</p>
+            </div>
+          </details>
+
+          <details class="note reveal">
+            <summary>
+              <span class="note-num">06</span>
+              <span class="note-title">Receipts, cash, gift cards, and handmade gifts.</span>
+              <svg class="icon icon-chevron" aria-hidden="true"><use href="#icon-chevron"/></svg>
+            </summary>
+            <div class="note-body">
+              <p>Surrendering the receipt makes returns impossible and can reveal exactly what you paid. A friendlier version: the host inspects receipts, and everyone includes a gift receipt when possible. If gifts swap, the gift receipt travels with the gift.</p>
+              <p>The original rules don&rsquo;t ban cash or gift cards. If you want thoughtful physical gifts, say so in the invitation. Same for handmade gifts, which can&rsquo;t produce a receipt — decide whether the host will accept a written value instead.</p>
+            </div>
+          </details>
+
+          <details class="note reveal">
+            <summary>
+              <span class="note-num">07</span>
+              <span class="note-title">Kids are playing. What about alcohol?</span>
+              <svg class="icon icon-chevron" aria-hidden="true"><use href="#icon-chevron"/></svg>
+            </summary>
+            <div class="note-body">
+              <p>The original rules welcome all ages but don&rsquo;t restrict the gift. If kids are at the table, add a family-friendly rule before the first deal: no alcohol, no 18+ items, nothing that needs an age check.</p>
+              <p>Say it in the invitation so nobody has to guess — and so nobody has to be the one who unwraps the wrong bottle in front of Grandma.</p>
+            </div>
+          </details>
+
+          <details class="note reveal">
+            <summary>
+              <span class="note-num">08</span>
+              <span class="note-title">Is there a winner?</span>
+              <svg class="icon icon-chevron" aria-hidden="true"><use href="#icon-chevron"/></svg>
+            </summary>
+            <div class="note-body">
+              <p>Not in the scorekeeping sense. Everyone leaves with a gift, and there&rsquo;s no extra prize for the survivor. The last active player gets the title <strong>Keeper of the Boar</strong>, which is mostly a fancy way to say &ldquo;last one standing.&rdquo; Bragging rights are included.</p>
+              <p>If you want a proper winner, award a silly trophy — not an extra gift. The gifts are the point. The trophy is for the story.</p>
+            </div>
+          </details>
+        </div>
+
+        <div class="golden-rule reveal">
+          <svg class="icon" aria-hidden="true"><use href="#icon-heart"/></svg>
+          <p><strong>House rule zero:</strong> the host decides. Then someone brings it up again next year. That&rsquo;s tradition.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <div class="footer-brand">
+        <a class="brand brand--footer" href="#top" aria-label="Norse Pig, back to top">
+          <span class="boar-mark brand-mark" aria-hidden="true"></span>
+          <span class="brand-text">Norse Pig</span>
+        </a>
+        <p class="footer-tag">An original Thomsen family game.<br>Part poker. Part gift exchange. All hygge.</p>
+      </div>
+
+      <nav class="footer-nav" aria-label="Footer">
+        <a href="#spirit">The Game</a>
+        <a href="#gift">The Gift</a>
+        <a href="#play">How to Play</a>
+        <a href="#notes">House Rules</a>
+        <button class="footer-link" type="button" data-print>Print the rules</button>
+        <a href="#top">Back to top</a>
+      </nav>
+
+      <div class="footer-cta">
+        <p class="footer-jul">Gl&aelig;delig Jul</p>
+        <button class="btn btn-horn" type="button" data-skal>
+          <svg class="icon" aria-hidden="true"><use href="#icon-horn"/></svg>
+          Sk&aring;l!
+        </button>
+        <p class="footer-credit">Created by Erik Thomsen.<br>May your hand be strong and your receipt be valid.</p>
+      </div>
+    </div>
+    <div class="wrap footer-bottom">
+      <p>&copy; <span id="year">2026</span> The Thomsen family. Made with luck, hygge, and a five-card hand.</p>
+      <p class="footer-suits" aria-hidden="true">♠ <span class="suit-red">♥</span> <span class="suit-red">♦</span> ♣</p>
+    </div>
+  </footer>
+
+  <div class="toast" id="skal-toast" role="status" aria-live="polite"></div>
+  <canvas class="confetti" id="confetti" aria-hidden="true"></canvas>
+
+  <script src="poker.js" defer></script>
+  <script src="app.js" defer></script>
+</body>
+</html>
