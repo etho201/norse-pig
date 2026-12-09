@@ -612,7 +612,7 @@ html.js .reveal.is-visible {
   line-height: 1;
 }
 
-.hero-stats span {
+.hero-stats > li > span {
   color: rgba(247, 240, 225, 0.55);
   font-size: 0.64rem;
   font-weight: 800;
@@ -3598,7 +3598,7 @@ html.js .reveal.is-visible {
     font-size: 1.25rem;
   }
 
-  .hero-stats span {
+  .hero-stats > li > span {
     font-size: 0.58rem;
   }
 
