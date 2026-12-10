@@ -183,8 +183,11 @@
 
     if (state.phase === "draw") {
       mainEl.append(renderDraw());
+    } else if (duelView) {
+      // Always show the duel that was just fought, even when it ended the game.
+      mainEl.append(renderDuel());
     } else if (state.phase === "raid") {
-      mainEl.append(duelView ? renderDuel() : renderRaid());
+      mainEl.append(renderRaid());
     } else {
       mainEl.append(renderEnd());
     }
@@ -576,6 +579,16 @@
     );
     if (duel.comparison === 0) {
       outcome.append(el("p", "outcome-text outcome-text--note", "The hands tied, and the defender takes it."));
+    }
+    if (state.phase === "end") {
+      const keeper = G.playerById(state, state.winnerId);
+      outcome.append(
+        el(
+          "p",
+          "outcome-text outcome-text--final",
+          `That was the last challenge. ${keeper ? keeper.name : "The last active seat"} is the last seat standing — the Keeper of the Boar.`
+        )
+      );
     }
     panel.append(outcome);
 

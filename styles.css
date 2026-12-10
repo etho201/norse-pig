@@ -4271,6 +4271,14 @@ select.input {
   font-weight: 700;
 }
 
+.outcome-text--final {
+  margin-top: 0.5rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--line);
+  color: var(--ink);
+  font-weight: 700;
+}
+
 /* ---------- End ---------- */
 .end-panel {
   text-align: center;

@@ -58,6 +58,7 @@ Both exit non-zero on failure, so they can go straight into CI. The same poker e
 7. **Responsive**: on a phone, the nav should fit in one row (or scroll cleanly), the hero title should not clip, and the dealer cards should stay inside the panel.
 8. **Content**: the wordmark should read **Norse Pig**, not "Norse Pia" (the gold gradient used to clip the *g* descender; it is fixed).
 9. **Digital table**: open `table.html`, pick 8 players, and deal. Seats should run A through 7 with five cards each. Begin the Raid, run it to the end, and confirm one Keeper remains with every gift still in play exactly once. Reload mid-game and confirm the table is restored. Press **New game** twice and confirm it returns to setup.
+10. **Final duel**: when only two seats remain and the higher seat wins a challenge, the duel hands and the outcome should appear first, with a **See the results** button. Only then should the Keeper screen replace them.
 
 ## Project files
 
