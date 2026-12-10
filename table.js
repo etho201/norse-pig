@@ -797,7 +797,7 @@
       text.append(el("span", "final-name", player.name), el("span", "final-gift", player.gift ? player.gift.label : "—"));
       row.append(text);
 
-      row.append(el("span", "final-state", player.id === state.winnerId ? "Keeper" : "Out"));
+      row.append(el("span", "final-state", player.id === state.winnerId ? "Keeper" : "Retired"));
       finalList.append(row);
     });
     panel.append(finalList);
@@ -879,10 +879,10 @@
       row.append(text);
 
       const status = state.phase === "end"
-        ? player.id === state.winnerId ? "Keeper" : "Out"
+        ? player.id === state.winnerId ? "Keeper" : "Retired"
         : player.active
           ? isActor ? "Turn" : ""
-          : "Out";
+          : "Retired";
       row.append(el("span", "roster-state", status));
       list.append(row);
     });
