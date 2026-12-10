@@ -1,0 +1,907 @@
+/* ==========================================================================
+   Norse Pig — the digital table interface
+   Renders the setup, The Draw, The Raid, the roster, and the saga.
+   All game rules live in game.js; this file only draws and listens.
+   ========================================================================== */
+(function () {
+  "use strict";
+
+  const P = window.NorsePigPoker;
+  const G = window.NorsePigGame;
+  const FAMILY =
+    window.NorsePigFamily && Array.isArray(window.NorsePigFamily.names) && window.NorsePigFamily.names.length
+      ? window.NorsePigFamily.names
+      : ["Erik", "Renee", "Germund", "Carol", "Mike"];
+
+  const mainEl = document.getElementById("app-main");
+  const sideEl = document.getElementById("app-side");
+  const announcer = document.getElementById("announcer");
+  const toastEl = document.getElementById("toast");
+  const STORAGE_KEY = "norse-pig-table-v1";
+  const DEFAULT_COUNT = 5;
+
+  if (!mainEl || !sideEl) {
+    return;
+  }
+
+  if (!P || !G) {
+    const panel = el("section", "panel");
+    panel.append(
+      el("h2", "panel-title", "The table could not load"),
+      el("p", "panel-sub", "Refresh the page. If it keeps happening, the scripts may be blocked.")
+    );
+    mainEl.replaceChildren(panel);
+    return;
+  }
+
+  let state = null;
+  let duelView = null;
+  let draft = createDraft(DEFAULT_COUNT);
+  let toastTimer = 0;
+
+  /* ------------------------------------------------------------------------
+     Small helpers
+  ------------------------------------------------------------------------ */
+
+  function el(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) {
+      node.className = className;
+    }
+    if (text !== undefined && text !== null) {
+      node.textContent = String(text);
+    }
+    return node;
+  }
+
+  function svgIcon(name, className) {
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("class", "icon" + (className ? ` ${className}` : ""));
+    svg.setAttribute("aria-hidden", "true");
+    const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
+    use.setAttribute("href", `#icon-${name}`);
+    svg.append(use);
+    return svg;
+  }
+
+  function button(className, label, iconName) {
+    const node = el("button", className);
+    node.type = "button";
+    if (iconName) {
+      node.append(svgIcon(iconName));
+    }
+    node.append(document.createTextNode(label));
+    return node;
+  }
+
+  function ordinal(number) {
+    const value = number % 100;
+    if (value >= 11 && value <= 13) {
+      return `${number}th`;
+    }
+    switch (number % 10) {
+      case 1: return `${number}st`;
+      case 2: return `${number}nd`;
+      case 3: return `${number}rd`;
+      default: return `${number}th`;
+    }
+  }
+
+  function createDraft(count) {
+    const names = [];
+    for (let index = 0; index < count; index += 1) {
+      names.push(FAMILY[index % FAMILY.length] || `Player ${index + 1}`);
+    }
+    return {
+      names,
+      rules: { drawTies: "card", duelTies: "defender" },
+      gifts: []
+    };
+  }
+
+  function resizeDraft(count) {
+    while (draft.names.length < count) {
+      const index = draft.names.length;
+      draft.names.push(FAMILY[index % FAMILY.length] || `Player ${index + 1}`);
+    }
+    draft.names.length = count;
+  }
+
+  function announce(text) {
+    if (announcer) {
+      announcer.textContent = text;
+    }
+  }
+
+  function showToast(text) {
+    if (!toastEl) {
+      return;
+    }
+    toastEl.textContent = text;
+    toastEl.classList.add("is-visible");
+    window.clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(() => {
+      toastEl.classList.remove("is-visible");
+    }, 3200);
+  }
+
+  /* ------------------------------------------------------------------------
+     Persistence
+  ------------------------------------------------------------------------ */
+
+  function save() {
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ v: 1, state }));
+    } catch (error) {
+      /* Private mode or a full store: the game just will not survive a reload. */
+    }
+  }
+
+  function load() {
+    try {
+      const raw = window.localStorage.getItem(STORAGE_KEY);
+      if (!raw) {
+        return null;
+      }
+      const data = JSON.parse(raw);
+      if (!data || data.v !== 1 || !data.state) {
+        return null;
+      }
+      const restored = data.state;
+      if (!Array.isArray(restored.players) || restored.players.length < G.MIN_PLAYERS) {
+        return null;
+      }
+      if (!["draw", "raid", "end"].includes(restored.phase)) {
+        return null;
+      }
+      return restored;
+    } catch (error) {
+      return null;
+    }
+  }
+
+  function clearSaved() {
+    try {
+      window.localStorage.removeItem(STORAGE_KEY);
+    } catch (error) {
+      /* nothing to do */
+    }
+  }
+
+  /* ------------------------------------------------------------------------
+     Render switch
+  ------------------------------------------------------------------------ */
+
+  function render() {
+    mainEl.replaceChildren();
+
+    if (!state) {
+      mainEl.append(renderSetup());
+      renderSide();
+      return;
+    }
+
+    if (state.phase === "draw") {
+      mainEl.append(renderDraw());
+    } else if (state.phase === "raid") {
+      mainEl.append(duelView ? renderDuel() : renderRaid());
+    } else {
+      mainEl.append(renderEnd());
+    }
+
+    renderSide();
+  }
+
+  function panelHead(kicker, title, subtitle) {
+    const head = el("div", "panel-head");
+    head.append(el("p", "eyebrow", kicker), el("h2", "panel-title", title));
+    if (subtitle) {
+      head.append(el("p", "panel-sub", subtitle));
+    }
+    return head;
+  }
+
+  /* ------------------------------------------------------------------------
+     Setup
+  ------------------------------------------------------------------------ */
+
+  function renderSetup() {
+    const panel = el("section", "panel setup-panel");
+    panel.append(
+      panelHead(
+        "Round 0",
+        "Set the table",
+        "Three to ten players, one deck, and a wrapped gift each. Names are prefilled with the family — edit them however you like."
+      )
+    );
+
+    const form = el("form", "setup-form");
+    form.noValidate = true;
+
+    const namesGrid = el("div", "name-grid");
+
+    function paintNames() {
+      namesGrid.replaceChildren();
+      draft.names.forEach((value, index) => {
+        const field = el("label", "name-field");
+        field.append(el("span", "name-label", `Player ${index + 1}`));
+        const input = el("input", "input");
+        input.type = "text";
+        input.value = value;
+        input.maxLength = 24;
+        input.autocomplete = "off";
+        input.spellcheck = false;
+        input.addEventListener("input", () => {
+          draft.names[index] = input.value;
+        });
+        input.addEventListener("keydown", (event) => {
+          if (event.key === "Enter") {
+            event.preventDefault();
+            form.requestSubmit();
+          }
+        });
+        field.append(input);
+        namesGrid.append(field);
+      });
+    }
+
+    paintNames();
+
+    form.append(
+      selectField("player-count", "Players", playerCountOptions(), String(draft.names.length), (value) => {
+        resizeDraft(Number(value));
+        paintNames();
+      })
+    );
+
+    const namesField = el("div", "field");
+    namesField.append(el("span", "field-label", "Names"), namesGrid);
+    form.append(namesField);
+
+    const rulesRow = el("div", "rules-row");
+    rulesRow.append(
+      selectField("draw-ties", "Round 1 ties", [
+        ["card", "Draw a card (recommended)"],
+        ["redeal", "Redeal the whole table"]
+      ], draft.rules.drawTies, (value) => {
+        draft.rules.drawTies = value;
+      }),
+      selectField("duel-ties", "Duel ties", [
+        ["defender", "Defender wins (recommended)"],
+        ["redeal", "Redeal the duel"]
+      ], draft.rules.duelTies, (value) => {
+        draft.rules.duelTies = value;
+      })
+    );
+    form.append(rulesRow);
+
+    const errorEl = el("p", "form-error");
+    errorEl.hidden = true;
+    errorEl.setAttribute("role", "alert");
+    form.append(errorEl);
+
+    const submit = button("btn btn-primary btn-wide", "Deal The Draw", "cards");
+    submit.type = "submit";
+    form.append(submit);
+
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      beginGame(errorEl);
+    });
+
+    panel.append(form);
+
+    const note = el("p", "panel-note");
+    note.append(
+      document.createTextNode("One device sits on the table and runs the bookkeeping. The gifts stay real. "),
+      linkTo("index.html#play", "Read the full rules"),
+      document.createTextNode(".")
+    );
+    panel.append(note);
+
+    return panel;
+  }
+
+  function playerCountOptions() {
+    const options = [];
+    for (let count = G.MIN_PLAYERS; count <= G.MAX_PLAYERS; count += 1) {
+      options.push([String(count), count === G.MAX_PLAYERS ? `${count} players — full deck` : `${count} players`]);
+    }
+    return options;
+  }
+
+  function selectField(id, labelText, options, value, onChange) {
+    const field = el("div", "field");
+    const label = el("label", "field-label", labelText);
+    label.htmlFor = id;
+    const select = el("select", "input");
+    select.id = id;
+    options.forEach(([optionValue, optionText]) => {
+      const option = document.createElement("option");
+      option.value = optionValue;
+      option.textContent = optionText;
+      option.selected = optionValue === value;
+      select.append(option);
+    });
+    select.addEventListener("change", () => onChange(select.value));
+    field.append(label, select);
+    return field;
+  }
+
+  function linkTo(href, text) {
+    const link = el("a", "inline-link", text);
+    link.href = href;
+    return link;
+  }
+
+  function beginGame(errorEl) {
+    const names = draft.names.map((name, index) => String(name || "").trim() || `Player ${index + 1}`);
+    draft.names = names;
+
+    try {
+      state = G.createGame({ names, rules: draft.rules });
+      G.startDraw(state);
+      duelView = null;
+      draft.gifts = [];
+      save();
+      render();
+      announce(`The Draw is dealt. ${G.rankOrder(state)[0].name} takes the Ace seat.`);
+    } catch (error) {
+      if (errorEl) {
+        errorEl.hidden = false;
+        errorEl.textContent = error.message;
+      } else {
+        showToast(error.message);
+      }
+    }
+  }
+
+  /* ------------------------------------------------------------------------
+     The Draw
+  ------------------------------------------------------------------------ */
+
+  function miniCard(card, large) {
+    const node = el("span", `mini-card${large ? " mini-card--lg" : ""}${card.red ? " is-red" : ""}`);
+    node.append(el("span", "mini-rank", card.rank), el("span", "mini-suit", card.suit));
+    node.setAttribute("role", "img");
+    node.setAttribute("aria-label", P.cardLabel(card));
+    return node;
+  }
+
+  function renderDraw() {
+    const panel = el("section", "panel draw-panel");
+    panel.append(
+      panelHead(
+        "Round 1",
+        "The Draw",
+        "Strongest hand takes the Ace seat, then the King, the Queen, and on down. The Ace picks first."
+      )
+    );
+
+    if (state.tiebreakUsed) {
+      panel.append(
+        el("p", "panel-note panel-note--tight", "A tie was settled by drawing a single card. The poker hands stand as dealt.")
+      );
+    }
+
+    const list = el("ol", "draw-list");
+    G.rankOrder(state).forEach((player, index) => {
+      const row = el("li", `draw-row${index === 0 ? " is-top" : ""}`);
+      row.append(el("span", "seat-chip draw-seat", P.seatLabel(player.rank)));
+
+      const info = el("div", "draw-info");
+      info.append(
+        el("span", "draw-name", player.name),
+        el("span", "draw-hand", player.handName),
+        el("span", "pick-tag", `${ordinal(index + 1)} pick`)
+      );
+      if (player.tiebreak && player.tiebreak.length) {
+        info.append(
+          el("span", "draw-tie", `Tie-break: ${player.tiebreak.map((card) => `${card.rank}${card.suit}`).join(", ")}`)
+        );
+      }
+      row.append(info);
+
+      const cards = el("div", "mini-hand");
+      player.hand.forEach((card) => cards.append(miniCard(card)));
+      row.append(cards);
+
+      list.append(row);
+    });
+    panel.append(list);
+
+    const giftStep = el("div", "gift-step");
+    const giftHead = el("div", "gift-head");
+    giftHead.append(
+      el("h3", "step-title", "Gifts, opened"),
+      el("p", "step-note", "Optional: label each gift so the raid log reads like the real table. Leave it blank for Gift 1, Gift 2, and so on.")
+    );
+    giftStep.append(giftHead);
+
+    const giftList = el("div", "gift-list");
+    G.rankOrder(state).forEach((player, index) => {
+      const row = el("label", "gift-row");
+      row.append(el("span", "gift-who", `${P.seatLabel(player.rank)} · ${player.name}`));
+      const input = el("input", "input gift-input");
+      input.type = "text";
+      input.maxLength = 32;
+      input.autocomplete = "off";
+      input.placeholder = `Gift ${index + 1}`;
+      input.value = draft.gifts[index] || "";
+      input.addEventListener("input", () => {
+        draft.gifts[index] = input.value;
+      });
+      row.append(input);
+      giftList.append(row);
+    });
+    giftStep.append(giftList);
+
+    const actions = el("div", "panel-actions");
+    const beginRaid = button("btn btn-primary", "Begin The Raid", "horn");
+    beginRaid.addEventListener("click", () => {
+      G.assignGifts(state, draft.gifts);
+      save();
+      render();
+      announce(`The Raid begins. ${G.playerById(state, state.actorId).name} holds the Ace seat and acts first.`);
+      focusFirst([".target-btn", "#pass-btn"]);
+    });
+
+    const redeal = button("btn btn-outline btn-small", "Redeal the Draw", "cards");
+    redeal.addEventListener("click", () => {
+      G.startDraw(state);
+      draft.gifts = [];
+      save();
+      render();
+      announce("The Draw has been redealt.");
+    });
+
+    actions.append(beginRaid, redeal);
+    giftStep.append(actions);
+    panel.append(giftStep);
+
+    return panel;
+  }
+
+  /* ------------------------------------------------------------------------
+     The Raid
+  ------------------------------------------------------------------------ */
+
+  function renderRaid() {
+    const actor = G.playerById(state, state.actorId);
+    const panel = el("section", "panel raid-panel");
+
+    if (!actor) {
+      panel.append(panelHead("The Raid", "The table is quiet", "There is no active seat to act."));
+      return panel;
+    }
+
+    panel.append(
+      panelHead("Round 2", "The Raid", "Challenge a lower active seat for their gift — or pass and retire with yours.")
+    );
+
+    const status = el("div", "raid-status");
+    status.append(el("span", "seat-chip", P.seatLabel(actor.rank)));
+    const statusText = el("div", "raid-status-text");
+    const firstLine = el("p", "raid-status-line");
+    firstLine.append(el("strong", null, actor.name), document.createTextNode(` holds the ${G.seatWord(actor.rank)} seat and acts next.`));
+    statusText.append(firstLine, el("p", "raid-status-gift", `Holding ${actor.gift ? actor.gift.label : "a gift"}.`));
+    status.append(statusText);
+    panel.append(status);
+
+    const targets = G.legalTargets(state, actor.id);
+
+    if (targets.length) {
+      panel.append(
+        el("p", "raid-hint", `Challenge one of the ${targets.length} lower active ${targets.length === 1 ? "seat" : "seats"}, or pass.`)
+      );
+
+      const list = el("div", "target-list");
+      targets.forEach((target) => {
+        const targetButton = el("button", "target-btn");
+        targetButton.type = "button";
+        targetButton.append(el("span", "seat-chip", P.seatLabel(target.rank)));
+
+        const text = el("span", "target-text");
+        text.append(el("strong", null, target.name), el("span", null, ` holding ${target.gift ? target.gift.label : "a gift"}`));
+        targetButton.append(text, svgIcon("swap"));
+        targetButton.addEventListener("click", () => runChallenge(actor, target));
+        list.append(targetButton);
+      });
+      panel.append(list);
+    } else {
+      panel.append(
+        el("p", "raid-hint raid-hint--none", "No lower active seats are left. The only move is to pass and retire.")
+      );
+    }
+
+    const passButton = button("btn btn-outline btn-pass", `Pass & retire with ${actor.gift ? actor.gift.label : "your gift"}`, "door");
+    passButton.id = "pass-btn";
+    passButton.addEventListener("click", () => {
+      const name = actor.name;
+      G.pass(state, actor.id);
+      save();
+      render();
+      announce(`${name} retires.`);
+      focusFirst([".target-btn", "#pass-btn"]);
+    });
+    panel.append(passButton);
+
+    return panel;
+  }
+
+  function runChallenge(actor, target) {
+    try {
+      duelView = G.challenge(state, actor.id, target.id);
+      save();
+      render();
+      announce(
+        duelView.challengerWins
+          ? `${actor.name} wins the duel and retires with the gift.`
+          : `${target.name} wins the duel. The seats swap.`
+      );
+      focusFirst(["#next-turn"]);
+    } catch (error) {
+      showToast(error.message);
+    }
+  }
+
+  function renderDuel() {
+    const { duel, actor, target, challengerWins } = duelView;
+    const panel = el("section", "panel raid-panel");
+    panel.append(panelHead("The duel", "Two hands, one gift", "The challenger's hand against the defender's. Stronger hand takes it."));
+
+    const duelEl = el("div", "duel");
+    duelEl.append(
+      duelSide("Challenger", actor, duel.challengerCards, duel.challengerResult, challengerWins, duelView.challengerSeat)
+    );
+    duelEl.append(el("div", "duel-vs", "VS"));
+    duelEl.append(
+      duelSide("Defender", target, duel.targetCards, duel.targetResult, !challengerWins, duelView.defenderSeat)
+    );
+    panel.append(duelEl);
+
+    const outcome = el("div", `outcome ${challengerWins ? "outcome--win" : "outcome--lose"}`);
+    outcome.append(el("p", "outcome-title", challengerWins ? `${actor.name} wins the duel` : `${target.name} wins the duel`));
+
+    const winner = challengerWins ? actor : target;
+    const loser = challengerWins ? target : actor;
+    outcome.append(
+      el(
+        "p",
+        "outcome-text",
+        challengerWins
+          ? `Gifts swap, and ${winner.name} retires with ${winner.gift ? winner.gift.label : "the better gift"}.`
+          : `No gifts swap. ${winner.name} and ${loser.name} trade seats — ${winner.name} is now the ${G.seatWord(winner.rank)}.`
+      )
+    );
+    if (duel.comparison === 0) {
+      outcome.append(el("p", "outcome-text outcome-text--note", "The hands tied, and the defender takes it."));
+    }
+    panel.append(outcome);
+
+    const next = button("btn btn-primary", state.phase === "end" ? "See the results" : "Next turn", "arrow");
+    next.id = "next-turn";
+    next.addEventListener("click", () => {
+      duelView = null;
+      render();
+      focusFirst([".target-btn", "#pass-btn", ".btn-primary"]);
+    });
+    const nextRow = el("div", "panel-actions");
+    nextRow.append(next);
+    panel.append(nextRow);
+
+    return panel;
+  }
+
+  function duelSide(role, player, cards, result, won, seatLabel) {
+    const side = el("div", `duel-side${won ? " is-winner" : ""}`);
+    side.append(el("span", "duel-role", role));
+
+    const nameLine = el("p", "duel-name");
+    nameLine.append(el("strong", null, player.name), el("span", "seat-chip", seatLabel || P.seatLabel(player.rank)));
+    side.append(nameLine);
+
+    const hand = el("div", "mini-hand mini-hand--lg");
+    cards.forEach((card) => hand.append(miniCard(card, true)));
+    side.append(hand);
+
+    side.append(el("p", "duel-hand-name", result.name));
+    return side;
+  }
+
+  /* ------------------------------------------------------------------------
+     The Keep
+  ------------------------------------------------------------------------ */
+
+  function renderEnd() {
+    const winner = G.playerById(state, state.winnerId);
+    const panel = el("section", "panel panel--dark end-panel");
+
+    const badge = el("span", "end-badge");
+    badge.append(svgIcon("crown"));
+    panel.append(badge);
+
+    panel.append(el("p", "eyebrow eyebrow--light", "The Keep"));
+    panel.append(el("h2", "end-title", `${winner ? winner.name : "The last seat"} is the Keeper of the Boar.`));
+    panel.append(el("p", "end-sub", "One active seat remains. Everyone keeps the gift in their hands."));
+
+    const finalList = el("ol", "final-list");
+    G.rankOrder(state).forEach((player) => {
+      const row = el("li", `final-row${player.id === state.winnerId ? " is-winner" : ""}`);
+      row.append(el("span", "seat-chip", P.seatLabel(player.rank)));
+
+      const text = el("span", "final-text");
+      text.append(el("span", "final-name", player.name), el("span", "final-gift", player.gift ? player.gift.label : "—"));
+      row.append(text);
+
+      row.append(el("span", "final-state", player.id === state.winnerId ? "Keeper" : "Out"));
+      finalList.append(row);
+    });
+    panel.append(finalList);
+
+    const actions = el("div", "panel-actions panel-actions--center");
+    const again = button("btn btn-primary", "Play again", "cards");
+    again.addEventListener("click", playAgain);
+    const fresh = button("btn btn-outline btn-small", "New table", "people");
+    fresh.addEventListener("click", resetGame);
+    const printButton = button("btn btn-outline btn-small", "Print results", "print");
+    printButton.addEventListener("click", () => window.print());
+    actions.append(again, fresh, printButton);
+    panel.append(actions);
+
+    return panel;
+  }
+
+  function playAgain() {
+    const names = state.players.map((player) => player.name);
+    const rules = { drawTies: state.rules.drawTies, duelTies: state.rules.duelTies };
+    state = G.createGame({ names, rules });
+    G.startDraw(state);
+    duelView = null;
+    draft.gifts = [];
+    save();
+    render();
+    announce("A new Draw is dealt.");
+  }
+
+  function resetGame() {
+    if (state) {
+      draft.names = state.players.map((player) => player.name);
+      draft.rules = { drawTies: state.rules.drawTies, duelTies: state.rules.duelTies };
+    }
+    state = null;
+    duelView = null;
+    draft.gifts = [];
+    clearSaved();
+    render();
+    announce("New game. Set the table.");
+  }
+
+  /* ------------------------------------------------------------------------
+     The side panel: roster, saga, new game
+  ------------------------------------------------------------------------ */
+
+  function renderSide() {
+    sideEl.replaceChildren();
+
+    if (!state) {
+      const help = el("section", "side-card");
+      help.append(el("h2", "side-title", "How the table works"));
+      const steps = el("ol", "side-steps");
+      [
+        "Set your players and deal The Draw.",
+        "The Ace picks first; label the gifts as they open.",
+        "Run The Raid until one seat remains."
+      ].forEach((step) => steps.append(el("li", null, step)));
+      help.append(steps);
+      help.append(linkTo("index.html#play", "Full rules"));
+      sideEl.append(help);
+      return;
+    }
+
+    const roster = el("section", "side-card");
+    roster.append(el("h2", "side-title", "The table"));
+
+    const list = el("ol", "roster");
+    G.rankOrder(state).forEach((player) => {
+      const isActor = player.id === state.actorId && state.phase === "raid";
+      const row = el("li", `roster-row${isActor ? " is-actor" : ""}${player.active ? "" : " is-out"}`);
+      row.append(el("span", "seat-chip", P.seatLabel(player.rank)));
+
+      const text = el("span", "roster-text");
+      text.append(el("span", "roster-name", player.name));
+      text.append(
+        el("span", "roster-gift", player.gift ? player.gift.label : state.phase === "draw" ? "Awaiting pick" : "—")
+      );
+      row.append(text);
+
+      const status = state.phase === "end"
+        ? player.id === state.winnerId ? "Keeper" : "Out"
+        : player.active
+          ? isActor ? "Turn" : ""
+          : "Out";
+      row.append(el("span", "roster-state", status));
+      list.append(row);
+    });
+    roster.append(list);
+    sideEl.append(roster);
+
+    const saga = el("section", "side-card");
+    saga.append(el("h2", "side-title", "The saga"));
+    const log = el("ol", "log");
+    state.log.forEach((entry) => {
+      const item = el("li", "log-item", entry.text);
+      item.dataset.tone = entry.tone || "note";
+      log.append(item);
+    });
+    saga.append(log);
+    sideEl.append(saga);
+
+    const actions = el("div", "side-actions");
+    const newGame = el("button", "btn btn-outline btn-small btn-wide", "New game");
+    newGame.type = "button";
+    let armed = false;
+    let timer = 0;
+    newGame.addEventListener("click", () => {
+      if (state && state.phase !== "end" && !armed) {
+        armed = true;
+        newGame.textContent = "Tap again to start over";
+        newGame.classList.add("is-armed");
+        window.clearTimeout(timer);
+        timer = window.setTimeout(() => {
+          armed = false;
+          newGame.textContent = "New game";
+          newGame.classList.remove("is-armed");
+        }, 4000);
+        return;
+      }
+      resetGame();
+    });
+    actions.append(newGame);
+    sideEl.append(actions);
+  }
+
+  /* ------------------------------------------------------------------------
+     Focus and celebration
+  ------------------------------------------------------------------------ */
+
+  function focusFirst(selectors) {
+    for (const selector of selectors) {
+      const target = document.querySelector(selector);
+      if (target) {
+        target.focus({ preventScroll: true });
+        return;
+      }
+    }
+  }
+
+  function prefersReducedMotion() {
+    return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  }
+
+  function celebrate() {
+    const canvas = document.getElementById("confetti");
+    if (!canvas || prefersReducedMotion()) {
+      return;
+    }
+    const ctx = canvas.getContext("2d");
+    if (!ctx) {
+      return;
+    }
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const width = window.innerWidth;
+    const height = window.innerHeight;
+    canvas.width = Math.round(width * dpr);
+    canvas.height = Math.round(height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const colors = ["#c9a24a", "#e8cf8c", "#9e2b25", "#c4544a", "#1f5a46", "#f7f0e1"];
+    const count = width < 560 ? 80 : 130;
+    const particles = Array.from({ length: count }, () => {
+      const angle = -Math.PI / 2 + (Math.random() - 0.5) * 1.4;
+      const speed = 6 + Math.random() * 9;
+      return {
+        x: width / 2 + (Math.random() - 0.5) * width * 0.35,
+        y: height * 0.62,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        gravity: 0.22 + Math.random() * 0.18,
+        w: 4 + Math.random() * 7,
+        h: 3 + Math.random() * 5,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        rotation: Math.random() * Math.PI * 2,
+        spin: (Math.random() - 0.5) * 0.3,
+        life: 1,
+        decay: 0.006 + Math.random() * 0.006
+      };
+    });
+
+    const start = performance.now();
+    let last = start;
+
+    function frame(now) {
+      const delta = Math.min(32, now - last) / 16.67;
+      last = now;
+      ctx.clearRect(0, 0, width, height);
+
+      let alive = 0;
+      particles.forEach((particle) => {
+        if (particle.life <= 0) {
+          return;
+        }
+        particle.vy += particle.gravity * delta;
+        particle.vx *= Math.pow(0.992, delta);
+        particle.x += particle.vx * delta;
+        particle.y += particle.vy * delta;
+        particle.rotation += particle.spin * delta;
+        particle.life -= particle.decay * delta;
+
+        if (particle.life <= 0 || particle.y > height + 60) {
+          return;
+        }
+
+        alive += 1;
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, particle.life * 1.6);
+        ctx.translate(particle.x, particle.y);
+        ctx.rotate(particle.rotation);
+        ctx.fillStyle = particle.color;
+        ctx.fillRect(-particle.w / 2, -particle.h / 2, particle.w, particle.h);
+        ctx.restore();
+      });
+
+      if (alive > 0 && now - start < 4000) {
+        window.requestAnimationFrame(frame);
+      } else {
+        ctx.clearRect(0, 0, width, height);
+      }
+    }
+
+    window.requestAnimationFrame(frame);
+  }
+
+  /* ------------------------------------------------------------------------
+     Boot
+  ------------------------------------------------------------------------ */
+
+  function boot() {
+    const restored = load();
+    if (restored) {
+      state = restored;
+      if (state.phase === "draw") {
+        draft.gifts = [];
+      }
+    }
+
+    render();
+    document.getElementById("year").textContent = String(new Date().getFullYear());
+
+    if (state && state.phase === "end") {
+      celebrate();
+    }
+
+    // Keep the active nav link visible when the mobile nav scrolls.
+    const activeLink = document.querySelector(".site-nav a.is-active");
+    if (activeLink && activeLink.parentElement) {
+      const nav = activeLink.parentElement;
+      if (nav.scrollWidth > nav.clientWidth) {
+        nav.scrollLeft = Math.max(0, activeLink.offsetLeft - 12);
+      }
+    }
+
+    const header = document.getElementById("site-header");
+    window.addEventListener("scroll", () => {
+      if (header) {
+        header.classList.toggle("is-scrolled", window.scrollY > 14);
+      }
+    }, { passive: true });
+
+    // Announce a restored game so it is not a silent surprise.
+    if (restored) {
+      showToast("Welcome back. Your table was restored.");
+    }
+  }
+
+  boot();
+})();

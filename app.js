@@ -211,11 +211,16 @@
       return;
     }
 
-    const NAME_BUCKET = [
-      "Erik", "Renee", "Germund", "Carol", "Mike", "Kristina", "Lisa", "Soren",
-      "Kaj", "Dakota", "Suzette", "Brandon", "Noah", "Abbey", "Leah", "Crystal",
-      "Tristan", "Mackenzie", "Colton"
-    ];
+    const NAME_BUCKET =
+      window.NorsePigFamily &&
+      Array.isArray(window.NorsePigFamily.names) &&
+      window.NorsePigFamily.names.length
+        ? window.NorsePigFamily.names
+        : [
+            "Erik", "Renee", "Germund", "Carol", "Mike", "Kristina", "Lisa", "Soren",
+            "Kaj", "Dakota", "Suzette", "Brandon", "Noah", "Abbey", "Leah", "Crystal",
+            "Tristan", "Mackenzie", "Colton"
+          ];
     // The game itself supports 3–10 players with one deck. The demo uses
     // 5–8 so the table stays readable while the whole family bucket rotates.
     const TABLE_MIN = 5;

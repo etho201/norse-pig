@@ -1,0 +1,484 @@
+/* ==========================================================================
+   Norse Pig — the digital table
+   A dependency-free state machine for The Draw and The Raid.
+
+   The engine never touches the DOM. Feed it names, deal, challenge, and it
+   keeps seats, gifts, the turn order, and the running log straight.
+
+   Loaded after poker.js. Works in the browser (window.NorsePigGame) and in
+   Node (module.exports) so the rules can be tested without a browser.
+   ========================================================================== */
+(function (root, factory) {
+  "use strict";
+  if (typeof module === "object" && module.exports) {
+    module.exports = factory(require("./poker.js"));
+  } else {
+    root.NorsePigGame = factory(root.NorsePigPoker);
+  }
+})(typeof globalThis !== "undefined" ? globalThis : this, function (P) {
+  "use strict";
+
+  if (!P) {
+    throw new Error("NorsePigGame requires poker.js to be loaded first");
+  }
+
+  const MIN_PLAYERS = 3;
+  const MAX_PLAYERS = 10;
+  const MAX_TIE_ROUNDS = 40;
+  const MAX_DRAW_REDEALS = 25;
+  const MAX_DUEL_REDEALS = 30;
+
+  const SEAT_WORDS = { 1: "Ace", 2: "King", 3: "Queen", 4: "Jack" };
+
+  function seatWord(rank) {
+    return SEAT_WORDS[rank] || P.seatLabel(rank);
+  }
+
+  function seatLabel(rank) {
+    return P.seatLabel(rank);
+  }
+
+  /* ------------------------------------------------------------------------
+     Setup
+  ------------------------------------------------------------------------ */
+
+  function createGame(options) {
+    const opts = options || {};
+    const names = Array.isArray(opts.names) ? opts.names : [];
+
+    if (names.length < MIN_PLAYERS || names.length > MAX_PLAYERS) {
+      throw new Error(`Norse Pig needs ${MIN_PLAYERS} to ${MAX_PLAYERS} players`);
+    }
+
+    const rules = opts.rules || {};
+
+    const players = names.map((rawName, index) => {
+      const trimmed = rawName == null ? "" : String(rawName).trim();
+      return {
+        id: `p${index + 1}`,
+        name: trimmed || `Player ${index + 1}`,
+        rank: index + 1,
+        active: true,
+        retired: false,
+        hand: [],
+        handName: "",
+        handResult: null,
+        tiebreak: [],
+        gift: null
+      };
+    });
+
+    return {
+      players,
+      rules: {
+        drawTies: rules.drawTies === "redeal" ? "redeal" : "card",
+        duelTies: rules.duelTies === "redeal" ? "redeal" : "defender"
+      },
+      phase: "setup",
+      actorId: null,
+      winnerId: null,
+      tiebreakUsed: false,
+      deals: 0,
+      log: []
+    };
+  }
+
+  /* ------------------------------------------------------------------------
+     Lookups
+  ------------------------------------------------------------------------ */
+
+  function playerById(state, id) {
+    return state.players.find((player) => player.id === id) || null;
+  }
+
+  function activePlayers(state) {
+    return state.players.filter((player) => player.active);
+  }
+
+  // Every player, strongest seat first.
+  function rankOrder(state) {
+    return state.players.slice().sort((a, b) => a.rank - b.rank);
+  }
+
+  // The highest-ranked active player acts next.
+  function nextActor(state) {
+    return activePlayers(state).sort((a, b) => a.rank - b.rank)[0] || null;
+  }
+
+  // Legal challenges: active players in a strictly lower seat.
+  function legalTargets(state, actorId) {
+    const actor = playerById(state, actorId);
+    if (!actor || !actor.active) {
+      return [];
+    }
+    return activePlayers(state)
+      .filter((player) => player.id !== actor.id && player.rank > actor.rank)
+      .sort((a, b) => a.rank - b.rank);
+  }
+
+  function isOver(state) {
+    return state.phase === "end";
+  }
+
+  /* ------------------------------------------------------------------------
+     Tie-breaking for The Draw
+     House rule: tied players draw one card each until the order is clear.
+     The original poker hands stand, so the rest of the table is never re-ranked.
+  ------------------------------------------------------------------------ */
+
+  function randomCard(rng) {
+    const deck = P.createDeck();
+    return deck[Math.floor(rng() * deck.length)];
+  }
+
+  function tiebreakKey(entry) {
+    return entry.tiebreak.map((card) => card.value).join("-");
+  }
+
+  function breakTie(run, rng) {
+    run.forEach((entry) => {
+      entry.tiebreak = [];
+    });
+
+    for (let round = 0; round < MAX_TIE_ROUNDS; round += 1) {
+      const counts = new Map();
+      run.forEach((entry) => {
+        const key = tiebreakKey(entry);
+        counts.set(key, (counts.get(key) || 0) + 1);
+      });
+
+      const tiedKeys = new Set(
+        Array.from(counts.entries())
+          .filter(([, count]) => count > 1)
+          .map(([key]) => key)
+      );
+
+      if (tiedKeys.size === 0) {
+        return;
+      }
+
+      run.forEach((entry) => {
+        if (tiedKeys.has(tiebreakKey(entry))) {
+          entry.tiebreak.push(randomCard(rng));
+        }
+      });
+    }
+  }
+
+  function compareTiebreak(a, b) {
+    const length = Math.max(a.tiebreak.length, b.tiebreak.length);
+    for (let index = 0; index < length; index += 1) {
+      const aValue = a.tiebreak[index] ? a.tiebreak[index].value : 0;
+      const bValue = b.tiebreak[index] ? b.tiebreak[index].value : 0;
+      if (aValue !== bValue) {
+        return bValue - aValue;
+      }
+    }
+    return 0;
+  }
+
+  function groupRuns(sortedEntries) {
+    const runs = [];
+    sortedEntries.forEach((entry) => {
+      const last = runs[runs.length - 1];
+      if (last && P.compareHands(last[0].result, entry.result) === 0) {
+        last.push(entry);
+      } else {
+        runs.push([entry]);
+      }
+    });
+    return runs;
+  }
+
+  /* ------------------------------------------------------------------------
+     The Draw
+  ------------------------------------------------------------------------ */
+
+  function startDraw(state, rng) {
+    const random = typeof rng === "function" ? rng : Math.random;
+    const count = state.players.length;
+
+    let order = null;
+    let tiebreakUsed = false;
+
+    // The strict rule: redeal the whole table until nobody ties.
+    if (state.rules.drawTies === "redeal") {
+      for (let attempt = 0; attempt < MAX_DRAW_REDEALS && !order; attempt += 1) {
+        const dealt = P.dealHands(count, 5, random);
+        const entries = state.players.map((player, index) => ({
+          player,
+          cards: dealt[index],
+          result: P.evaluateHand(dealt[index]),
+          tiebreak: []
+        }));
+        const sorted = entries.slice().sort((a, b) => P.compareHands(a.result, b.result));
+        const tied = sorted.some(
+          (entry, index) => index > 0 && P.compareHands(entry.result, sorted[index - 1].result) === 0
+        );
+        if (!tied) {
+          order = sorted;
+        }
+      }
+    }
+
+    // House rule (and redeal fallback): draw a card to break each tie.
+    if (!order) {
+      const dealt = P.dealHands(count, 5, random);
+      const entries = state.players.map((player, index) => ({
+        player,
+        cards: dealt[index],
+        result: P.evaluateHand(dealt[index]),
+        tiebreak: []
+      }));
+      const sorted = entries.slice().sort((a, b) => P.compareHands(a.result, b.result));
+
+      order = [];
+      groupRuns(sorted).forEach((run) => {
+        if (run.length === 1) {
+          order.push(run[0]);
+          return;
+        }
+        tiebreakUsed = true;
+        breakTie(run, random);
+        order.push(...run.slice().sort(compareTiebreak));
+      });
+    }
+
+    order.forEach((entry, index) => {
+      const player = entry.player;
+      player.rank = index + 1;
+      player.hand = entry.cards;
+      player.handResult = entry.result;
+      player.handName = entry.result.name;
+      player.tiebreak = entry.tiebreak;
+      player.active = true;
+      player.retired = false;
+      player.gift = null;
+    });
+
+    state.phase = "draw";
+    state.actorId = null;
+    state.winnerId = null;
+    state.tiebreakUsed = tiebreakUsed;
+    state.deals += 1;
+
+    const top = order[0];
+    state.log = [
+      {
+        tone: "draw",
+        text: `The Draw is dealt. ${top.player.name} takes the ${seatWord(1)} seat with a ${top.result.name.toLowerCase()}.`
+      }
+    ];
+
+    if (tiebreakUsed) {
+      state.log.push({
+        tone: "note",
+        text: "A tie was settled by drawing a single card — the poker hands stand as dealt."
+      });
+    }
+
+    return state;
+  }
+
+  // Gifts are recorded in pick order: the Ace picks first, so gift 1 is the
+  // Ace's pick, gift 2 the King's, and so on.
+  function assignGifts(state, labels) {
+    if (state.phase !== "draw") {
+      throw new Error("Gifts can only be assigned after The Draw");
+    }
+
+    const order = rankOrder(state);
+    order.forEach((player, index) => {
+      const raw = Array.isArray(labels) ? labels[index] : "";
+      const label = raw && String(raw).trim() ? String(raw).trim() : `Gift ${index + 1}`;
+      player.gift = {
+        id: `gift-${index + 1}`,
+        label,
+        pickedById: player.id
+      };
+      player.active = true;
+      player.retired = false;
+    });
+
+    state.phase = "raid";
+    state.actorId = nextActor(state).id;
+    state.log.push({
+      tone: "gift",
+      text: "All gifts are open. The Raid begins with the highest active seat."
+    });
+
+    return state;
+  }
+
+  /* ------------------------------------------------------------------------
+     The Raid
+  ------------------------------------------------------------------------ */
+
+  function requireTurn(state, actorId) {
+    if (state.phase !== "raid") {
+      throw new Error("The Raid is not running");
+    }
+    if (state.actorId !== actorId) {
+      throw new Error("It is not that player's turn");
+    }
+    const actor = playerById(state, actorId);
+    if (!actor || !actor.active) {
+      throw new Error("That player is not active");
+    }
+    return actor;
+  }
+
+  function pass(state, actorId) {
+    const actor = requireTurn(state, actorId);
+
+    actor.active = false;
+    actor.retired = true;
+
+    state.log.push({
+      tone: "pass",
+      text: `${actor.name} passes and retires with ${actor.gift ? actor.gift.label : "their gift"}.`
+    });
+
+    advance(state);
+    return actor;
+  }
+
+  function dealDuel(state, random) {
+    let duel = null;
+
+    for (let attempt = 0; attempt < MAX_DUEL_REDEALS; attempt += 1) {
+      const hands = P.dealHands(2, 5, random);
+      const challengerResult = P.evaluateHand(hands[0]);
+      const targetResult = P.evaluateHand(hands[1]);
+      const comparison = P.compareHands(challengerResult, targetResult);
+
+      duel = {
+        challengerCards: hands[0],
+        targetCards: hands[1],
+        challengerResult,
+        targetResult,
+        comparison,
+        redeals: attempt
+      };
+
+      if (comparison !== 0) {
+        return duel;
+      }
+
+      // Tie: the defender wins immediately unless the table agreed to redeal.
+      if (state.rules.duelTies === "defender") {
+        return duel;
+      }
+    }
+
+    return duel;
+  }
+
+  function challenge(state, actorId, targetId, rng) {
+    const random = typeof rng === "function" ? rng : Math.random;
+    const actor = requireTurn(state, actorId);
+    const target = playerById(state, targetId);
+
+    if (!target || !target.active) {
+      throw new Error("That player is not active");
+    }
+    if (target.id === actor.id || target.rank <= actor.rank) {
+      throw new Error("You can only challenge a lower seat");
+    }
+
+    const actorSeat = seatWord(actor.rank);
+    const targetSeat = seatWord(target.rank);
+    const actorSeatLabel = P.seatLabel(actor.rank);
+    const targetSeatLabel = P.seatLabel(target.rank);
+    const duel = dealDuel(state, random);
+
+    // comparison < 0 means the challenger's hand is stronger.
+    // An unresolved tie falls to the defender.
+    const challengerWins = duel.comparison < 0;
+
+    if (challengerWins) {
+      const swapped = actor.gift;
+      actor.gift = target.gift;
+      target.gift = swapped;
+      actor.active = false;
+      actor.retired = true;
+
+      state.log.push({
+        tone: "win",
+        text:
+          `${actor.name} (${actorSeat}) challenged ${target.name} (${targetSeat}) with a ` +
+          `${duel.challengerResult.name.toLowerCase()} against a ${duel.targetResult.name.toLowerCase()} — and won. ` +
+          `Gifts swap; ${actor.name} retires with ${actor.gift ? actor.gift.label : "the better gift"}.`
+      });
+    } else {
+      const rank = actor.rank;
+      actor.rank = target.rank;
+      target.rank = rank;
+
+      const tieNote = duel.comparison === 0 ? " Their hands tied, and the defender takes it. " : " ";
+      state.log.push({
+        tone: "lose",
+        text:
+          `${actor.name} (${actorSeat}) challenged ${target.name} (${targetSeat}) with a ` +
+          `${duel.challengerResult.name.toLowerCase()} against a ${duel.targetResult.name.toLowerCase()} — and lost.` +
+          tieNote +
+          `No gifts swap; they swap seats. ${target.name} is now the ${seatWord(target.rank)}.`
+      });
+    }
+
+    advance(state);
+
+    return {
+      challengerWins,
+      duel,
+      actor,
+      target,
+      // Seats as they stood before the duel, for display.
+      challengerSeat: actorSeatLabel,
+      defenderSeat: targetSeatLabel
+    };
+  }
+
+  function advance(state) {
+    const active = activePlayers(state);
+
+    if (active.length <= 1) {
+      state.phase = "end";
+      state.actorId = null;
+      state.winnerId = active.length === 1 ? active[0].id : null;
+
+      if (active.length === 1) {
+        const winner = active[0];
+        state.log.push({
+          tone: "end",
+          text:
+            `${winner.name} is the last seat standing — the Keeper of the Boar — ` +
+            `and keeps ${winner.gift ? winner.gift.label : "their gift"}.`
+        });
+      } else {
+        state.log.push({ tone: "end", text: "The game ends with no active seats." });
+      }
+      return;
+    }
+
+    state.actorId = nextActor(state).id;
+  }
+
+  return {
+    MIN_PLAYERS,
+    MAX_PLAYERS,
+    createGame,
+    startDraw,
+    assignGifts,
+    legalTargets,
+    pass,
+    challenge,
+    playerById,
+    activePlayers,
+    rankOrder,
+    nextActor,
+    isOver,
+    seatLabel,
+    seatWord
+  };
+});

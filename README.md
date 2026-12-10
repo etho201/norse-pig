@@ -1,6 +1,6 @@
 # Norse Pig
 
-An original Thomsen family Christmas gift exchange — poker luck, a pile of wrapped gifts, and a little Danish hygge — redesigned as a festive one-page site.
+An original Thomsen family Christmas gift exchange — poker luck, a pile of wrapped gifts, and a little Danish hygge — redesigned as a festive site with a rules page and a digital table.
 
 Deploys to: <https://etho201.github.io/norse-pig/>
 
@@ -13,19 +13,39 @@ cd norse-pig
 python3 -m http.server 8000
 ```
 
-Then open <http://localhost:8000/>.
+Then open:
+
+- <http://localhost:8000/> — the rules and the story of the game.
+- <http://localhost:8000/table.html> — the digital table.
 
 Use a local server rather than double-clicking `index.html`; it keeps the Google Fonts, relative image paths, and the print behaviour closer to the GitHub Pages version.
 
-## Test the poker engine
+## The digital table
+
+`table.html` is a companion for the real game, not a replacement. One phone sits on the table and keeps the bookkeeping:
+
+1. **Set the table.** Choose 3–10 players. Names are prefilled from `family.js`; edit or add anyone.
+2. **The Draw.** Everyone gets a real five-card hand, ranked strongest to weakest into seats A, K, Q, J, 10, 9… Ties are broken by drawing a single card (the house rule), and the poker hands stand.
+3. **Gifts, opened.** Optionally label each gift as it is unwrapped, so the raid log reads like the real table ("wool socks", "the big box"). Blank labels become Gift 1, Gift 2, and so on.
+4. **The Raid.** The highest active seat acts: challenge a lower seat or pass and retire. Challenger wins → gifts swap and the challenger retires. Challenger loses → no swap, seats swap, and the challenger stays in. The roster, the current turn, and the saga update after every move.
+5. **The Keep.** When one active seat remains, the table shows the Keeper, the final gift for everyone, and a print-ready summary.
+
+The game saves to `localStorage` after every action, so a refresh or a locked phone does not lose the table. **New game** starts over.
+
+The two disputed rulings are selectable in setup: how Round 1 ties break (draw a card or redeal the whole table) and how duel ties resolve (defender wins or redeal the duel). The defaults match the House Rules page.
+
+## Test the engines
 
 ```bash
 node tests/poker.test.js
+node tests/game.test.js
 ```
 
-That runs 39 assertions covering all ten hand categories, every tie-break, exact ties, the 52-card deck limit, dealing, and seat labels. It exits non-zero on failure, so it can go straight into CI.
+`poker.test.js` runs 39 assertions covering all ten hand categories, every tie-break, exact ties, the 52-card deck limit, dealing, and seat labels.
 
-The same engine powers the **Deal yourself a seat** demo on the page. If the tests pass, the demo's ranking logic is sound.
+`game.test.js` runs 22 assertions covering the digital table: player limits, rank order, card tie-breaks, gift assignment, legal challenges, passing, both challenge outcomes, duel ties, full games played to the end, gift conservation, and JSON round-tripping.
+
+Both exit non-zero on failure, so they can go straight into CI. The same poker engine powers the **Deal yourself a seat** demo and the digital table, so passing tests mean the ranking logic is sound.
 
 ## Manual QA checklist
 
@@ -37,23 +57,29 @@ The same engine powers the **Deal yourself a seat** demo on the page. If the tes
 6. **Keyboard**: Tab from the top. The skip link appears, focus outlines are visible, the checklist is operable, and the House Rules accordions open with Enter/Space.
 7. **Responsive**: on a phone, the nav should fit in one row (or scroll cleanly), the hero title should not clip, and the dealer cards should stay inside the panel.
 8. **Content**: the wordmark should read **Norse Pig**, not "Norse Pia" (the gold gradient used to clip the *g* descender; it is fixed).
+9. **Digital table**: open `table.html`, pick 8 players, and deal. Seats should run A through 7 with five cards each. Begin the Raid, run it to the end, and confirm one Keeper remains with every gift still in play exactly once. Reload mid-game and confirm the table is restored. Press **New game** twice and confirm it returns to setup.
 
 ## Project files
 
 | File | What it does |
 | --- | --- |
-| `index.html` | Page structure, copy, inline SVG icon sprite |
-| `styles.css` | Entire visual system, responsive rules, print stylesheet |
+| `index.html` | Rules and story page |
+| `table.html` | The digital table |
+| `styles.css` | Entire visual system for both pages, responsive rules, print stylesheet |
 | `poker.js` | Dependency-free five-card poker evaluator (browser + Node) |
+| `game.js` | The Draw / The Raid state machine: seats, gifts, turn order, log (browser + Node) |
+| `family.js` | The shared 19-name family bucket used by both pages |
 | `app.js` | Gift value, scroll reveals, nav state, dealer demo, checklist, snow, confetti, print |
+| `table.js` | Digital table interface: setup, draw, raid, duel, roster, saga |
 | `tests/poker.test.js` | Node test suite for `poker.js` |
+| `tests/game.test.js` | Node test suite for `game.js` |
 | `images/norse-pig-hero-*.webp/jpg` | Optimized hero art (the original 3.1 MB PNG is still in `images/`) |
 | `images/og-norse-pig.png` | 1200 × 630 social-share card |
 | `images/poker-cheatsheet.jpg` | Original hand-strength cheat sheet, linked from Round 1 |
 
 To change the minimum gift value, edit `GIFT_VALUE` at the top of `app.js` (currently `50`). The HTML contains a `50` fallback for no-JavaScript visitors; update those spans too if you make a permanent change.
 
-To change the sample family names, edit `NAME_BUCKET` in `app.js`. The demo draws a random 5–8 player table from that bucket, always keeping the highlighted row as "You" (the viewer). The game itself supports 3–10 players with one deck.
+To change the family names, edit the list in `family.js`. Both pages read from it: the home-page demo draws a random 5–8 player table from that bucket (always keeping one highlighted row as "You"), and the digital table prefills its setup with the same names. The game itself supports 3–10 players with one deck.
 
 ## Deploy to GitHub Pages
 

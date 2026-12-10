@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="The digital Norse Pig table. Set your players, deal The Draw to fix the seat order, then run The Raid turn by turn with the gift swaps and the running saga.">
+  <meta name="author" content="Erik Thomsen">
+  <meta name="theme-color" content="#0b241d">
+  <title>The Digital Table — Norse Pig</title>
+  <link rel="canonical" href="https://etho201.github.io/norse-pig/table.html">
+  <link rel="icon" href="favicon.ico" sizes="any">
+  <link rel="apple-touch-icon" href="images/apple-touch-icon.png">
+
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="The Digital Table — Norse Pig">
+  <meta property="og:description" content="Set your players, deal The Draw, and run The Raid. The Norse Pig seat order and gift swaps, kept straight.">
+  <meta property="og:url" content="https://etho201.github.io/norse-pig/table.html">
+  <meta property="og:image" content="https://etho201.github.io/norse-pig/images/og-norse-pig.png">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..900;1,9..144,400..900&amp;family=Nunito+Sans:ital,opsz,wght@0,6..12,300..900;1,6..12,300..900&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <svg class="svg-sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="icon-gift" viewBox="0 0 24 24">
+      <path d="M3.5 8.5h17v4h-17z"/>
+      <path d="M5 12.5v8h14v-8"/>
+      <path d="M12 8.5v12"/>
+      <path d="M12 8.5S10.4 3 7.4 3 4 6.6 7.4 8.5"/>
+      <path d="M12 8.5S13.6 3 16.6 3 20 6.6 16.6 8.5"/>
+    </symbol>
+    <symbol id="icon-cards" viewBox="0 0 24 24">
+      <rect x="4" y="3" width="10" height="14" rx="1.6"/>
+      <rect x="10" y="7" width="10" height="14" rx="1.6"/>
+      <path d="M15 11.5h1M15 16.5h1"/>
+    </symbol>
+    <symbol id="icon-horn" viewBox="0 0 24 24">
+      <path d="M4 6c7 .2 12 4.2 15 12 1.2-4.3.8-8.2-1.2-11C15.8 4.8 12.2 4 8.8 4L4 6Z"/>
+      <path d="M4 6c2.2 3 5.2 5 9.2 6"/>
+      <path d="M4 6v3"/>
+    </symbol>
+    <symbol id="icon-crown" viewBox="0 0 24 24">
+      <path d="M3 8l4 4 5-7 5 7 4-4v10H3V8Z"/>
+      <path d="M5 21h14"/>
+    </symbol>
+    <symbol id="icon-swap" viewBox="0 0 24 24">
+      <path d="M4 8h13M13 4l4 4-4 4"/>
+      <path d="M20 16H7M11 12l-4 4 4 4"/>
+    </symbol>
+    <symbol id="icon-door" viewBox="0 0 24 24">
+      <path d="M5 21V4a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v17"/>
+      <path d="M3 21h18"/>
+      <path d="M12.5 12h.1"/>
+      <path d="M17 12h4M19 9.5l2.5 2.5-2.5 2.5"/>
+    </symbol>
+    <symbol id="icon-arrow" viewBox="0 0 24 24">
+      <path d="M4 12h15M13 6l6 6-6 6"/>
+    </symbol>
+    <symbol id="icon-sparkle" viewBox="0 0 24 24">
+      <path d="M12 2.8l1.9 5.4 5.4 1.9-5.4 1.9L12 17.4l-1.9-5.4L4.7 10l5.4-1.9L12 2.8Z"/>
+      <path d="M19 16.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8.8-2.2Z"/>
+    </symbol>
+    <symbol id="icon-alert" viewBox="0 0 24 24">
+      <path d="M12 3.5 22 20H2L12 3.5Z"/>
+      <path d="M12 9v5.2M12 17.3v.2"/>
+    </symbol>
+    <symbol id="icon-check" viewBox="0 0 24 24">
+      <path d="M4.5 12.5l5 5L19.5 7"/>
+    </symbol>
+    <symbol id="icon-chevron" viewBox="0 0 24 24">
+      <path d="M6 9l6 6 6-6"/>
+    </symbol>
+    <symbol id="icon-people" viewBox="0 0 24 24">
+      <circle cx="9" cy="8" r="3"/>
+      <path d="M3.5 20c0-3 2.5-5 5.5-5s5.5 2 5.5 5"/>
+      <path d="M16 5.6a3 3 0 0 1 0 5.8"/>
+      <path d="M17 15.2c2.3.5 4 2.4 4 4.8"/>
+    </symbol>
+    <symbol id="icon-print" viewBox="0 0 24 24">
+      <path d="M7 8V3h10v5"/>
+      <rect x="3" y="8" width="18" height="8" rx="2"/>
+      <path d="M7 14h10v7H7z"/>
+    </symbol>
+    <symbol id="icon-help" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="9"/>
+      <path d="M9.4 9.2a2.7 2.7 0 1 1 4.3 2.2c-1 .7-1.6 1.4-1.6 2.7"/>
+      <path d="M12 17.4v.2"/>
+    </symbol>
+  </svg>
+
+  <header class="site-header" id="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="index.html" aria-label="Norse Pig, back to the home page">
+        <span class="boar-mark brand-mark" aria-hidden="true"></span>
+        <span class="brand-text">Norse Pig</span>
+      </a>
+
+      <nav class="site-nav" aria-label="Primary">
+        <a href="index.html#spirit">The Game</a>
+        <a href="index.html#gift">The Gift</a>
+        <a href="index.html#play">How to Play</a>
+        <a href="index.html#notes">House Rules</a>
+        <a href="table.html" class="is-active" aria-current="page">Play</a>
+      </nav>
+
+      <a class="btn btn-horn btn-small" href="index.html#play" aria-label="Read the rules">
+        <svg class="icon" aria-hidden="true"><use href="#icon-help"/></svg>
+        <span>Rules</span>
+      </a>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="table-hero">
+      <div class="wrap">
+        <p class="eyebrow eyebrow--light"><span>The digital table</span></p>
+        <h1 class="table-hero-title">Deal the Draw.<br><em>Run the Raid.</em></h1>
+        <p class="table-hero-lede">A companion for the real game. Set your table, let the boar deal the hands, and keep the seat order, the gift swaps, and the saga straight while the family argues.</p>
+        <ul class="table-hero-facts" aria-label="At a glance">
+          <li><strong>3&ndash;10</strong><span>players</span></li>
+          <li><strong>5</strong><span>cards each</span></li>
+          <li><strong>1</strong><span>device on the table</span></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="table-section">
+      <div class="wrap table-layout">
+        <div class="app-main" id="app-main">
+          <noscript>
+            <section class="panel">
+              <h2 class="panel-title">The table needs JavaScript</h2>
+              <p class="panel-sub">This page deals cards in the browser. Turn JavaScript on, or use a real deck and the printed rules.</p>
+            </section>
+          </noscript>
+        </div>
+
+        <aside class="app-side" id="app-side" aria-label="Table status"></aside>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <div class="footer-brand">
+        <a class="brand brand--footer" href="index.html" aria-label="Norse Pig, back to the home page">
+          <span class="boar-mark brand-mark" aria-hidden="true"></span>
+          <span class="brand-text">Norse Pig</span>
+        </a>
+        <p class="footer-tag">An original Thomsen family game.<br>Part poker. Part gift exchange. All hygge.</p>
+      </div>
+
+      <nav class="footer-nav" aria-label="Footer">
+        <a href="index.html#spirit">The Game</a>
+        <a href="index.html#gift">The Gift</a>
+        <a href="index.html#play">How to Play</a>
+        <a href="index.html#notes">House Rules</a>
+        <a href="table.html">The Digital Table</a>
+      </nav>
+
+      <div class="footer-cta">
+        <p class="footer-jul">Gl&aelig;delig Jul</p>
+        <a class="btn btn-horn" href="index.html#play">
+          <svg class="icon" aria-hidden="true"><use href="#icon-help"/></svg>
+          Read the rules
+        </a>
+        <p class="footer-credit">Created by Erik Thomsen.<br>May your hand be strong and your receipt be valid.</p>
+      </div>
+    </div>
+    <div class="wrap footer-bottom">
+      <p>&copy; <span id="year">2026</span> The Thomsen family. Made with luck, hygge, and a five-card hand.</p>
+      <p class="footer-suits" aria-hidden="true">♠ <span class="suit-red">♥</span> <span class="suit-red">♦</span> ♣</p>
+    </div>
+  </footer>
+
+  <p class="sr-only" id="announcer" role="status" aria-live="polite"></p>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <canvas class="confetti" id="confetti" aria-hidden="true"></canvas>
+
+  <script src="poker.js" defer></script>
+  <script src="family.js" defer></script>
+  <script src="game.js" defer></script>
+  <script src="table.js" defer></script>
+</body>
+</html>
