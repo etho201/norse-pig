@@ -464,8 +464,29 @@
       focusFirst([".target-btn", "#pass-btn"]);
     });
 
-    const redeal = button("btn btn-outline btn-small", "Redeal the Draw", "cards");
+    const redeal = el("button", "btn btn-outline btn-small");
+    redeal.type = "button";
+    const redealLabel = el("span", null, "Redeal the Draw");
+    redeal.append(svgIcon("cards"), redealLabel);
+
+    let redealArmed = false;
+    let redealTimer = 0;
     redeal.addEventListener("click", () => {
+      if (!redealArmed) {
+        redealArmed = true;
+        redealLabel.textContent = "Tap again to redeal";
+        redeal.classList.add("is-armed");
+        announce("Tap again to redeal the Draw.");
+        window.clearTimeout(redealTimer);
+        redealTimer = window.setTimeout(() => {
+          redealArmed = false;
+          redealLabel.textContent = "Redeal the Draw";
+          redeal.classList.remove("is-armed");
+        }, 4000);
+        return;
+      }
+
+      window.clearTimeout(redealTimer);
       G.startDraw(state);
       draft.gifts = [];
       save();
