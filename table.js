@@ -74,6 +74,58 @@
     return node;
   }
 
+  // A small capsule for a gift's label, so it stands apart from the prose.
+  function giftTag(label, large) {
+    return el("span", `gift-tag${large ? " gift-tag--lg" : ""}`, label);
+  }
+
+  // A game term such as The Draw, The Raid, or Keeper of the Boar.
+  function term(label) {
+    return el("strong", "term", label);
+  }
+
+  const LOG_TERMS = ["The Draw", "The Raid", "The Keep", "Keeper of the Boar"];
+
+  function escapeRegExp(value) {
+    return String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  }
+
+  // The saga is generated as plain text. Wrap its game terms and any gift
+  // labels in the same emphasis used elsewhere on the table.
+  function emphasizeLogText(text, giftLabels) {
+    const fragment = document.createDocumentFragment();
+    // Word boundaries keep "The Keep" from matching the start of
+    // "Keeper of the Boar".
+    const termPattern = new RegExp(`\\b(${LOG_TERMS.map(escapeRegExp).join("|")})\\b`, "gi");
+    const parts = String(text).split(termPattern);
+
+    parts.forEach((part, index) => {
+      if (!part) {
+        return;
+      }
+      if (index % 2 === 1) {
+        fragment.append(term(part));
+        return;
+      }
+
+      const labels = giftLabels.filter(Boolean).sort((a, b) => b.length - a.length);
+      if (!labels.length) {
+        fragment.append(document.createTextNode(part));
+        return;
+      }
+
+      const giftPattern = new RegExp(`(${labels.map(escapeRegExp).join("|")})`, "g");
+      part.split(giftPattern).forEach((piece, pieceIndex) => {
+        if (!piece) {
+          return;
+        }
+        fragment.append(pieceIndex % 2 === 1 ? giftTag(piece) : document.createTextNode(piece));
+      });
+    });
+
+    return fragment;
+  }
+
   function ordinal(number) {
     const value = number % 100;
     if (value >= 11 && value <= 13) {
@@ -527,7 +579,13 @@
     const statusText = el("div", "raid-status-text");
     const firstLine = el("p", "raid-status-line");
     firstLine.append(el("strong", null, actor.name), document.createTextNode(` holds the ${G.seatWord(actor.rank)} seat and acts next.`));
-    statusText.append(firstLine, el("p", "raid-status-gift", `Holding ${actor.gift ? actor.gift.label : "a gift"}.`));
+    const giftLine = el("p", "raid-status-gift");
+    giftLine.append(
+      document.createTextNode("Holding "),
+      giftTag(actor.gift ? actor.gift.label : "a gift"),
+      document.createTextNode(".")
+    );
+    statusText.append(firstLine, giftLine);
     status.append(statusText);
     panel.append(status);
 
@@ -545,7 +603,12 @@
         targetButton.append(el("span", "seat-chip", P.seatLabel(target.rank)));
 
         const text = el("span", "target-text");
-        text.append(el("strong", null, target.name), el("span", null, ` holding ${target.gift ? target.gift.label : "a gift"}`));
+        const holdingLine = el("span");
+        holdingLine.append(
+          document.createTextNode(" holding "),
+          giftTag(target.gift ? target.gift.label : "a gift")
+        );
+        text.append(el("strong", null, target.name), holdingLine);
         targetButton.append(text, svgIcon("swap"));
         targetButton.addEventListener("click", () => runChallenge(actor, target));
         list.append(targetButton);
@@ -557,8 +620,14 @@
       );
     }
 
-    const passButton = button("btn btn-outline btn-pass", `Pass & retire with ${actor.gift ? actor.gift.label : "your gift"}`, "door");
+    const passButton = el("button", "btn btn-outline btn-pass");
+    passButton.type = "button";
     passButton.id = "pass-btn";
+    passButton.append(
+      svgIcon("door"),
+      document.createTextNode("Pass & retire with "),
+      giftTag(actor.gift ? actor.gift.label : "your gift")
+    );
     passButton.addEventListener("click", () => {
       const name = actor.name;
       G.pass(state, actor.id);
@@ -616,19 +685,35 @@
     const winner = challengerWins ? actor : target;
     const loser = challengerWins ? target : actor;
 
-    let outcomeText;
+    const outcomeText = el("p", "outcome-text");
     if (challengerWins) {
-      outcomeText = `Gifts swap, and ${winner.name} retires with ${winner.gift ? winner.gift.label : "the better gift"}.`;
+      outcomeText.append(
+        document.createTextNode(`Gifts swap, and ${winner.name} retires with `),
+        giftTag(winner.gift ? winner.gift.label : "the better gift"),
+        document.createTextNode(".")
+      );
     } else if (pending) {
-      outcomeText = `${target.name} takes the ${G.seatWord(target.rank)} seat. The defender is deciding whether to swap and retire.`;
+      outcomeText.append(
+        document.createTextNode(
+          `${target.name} takes the ${G.seatWord(target.rank)} seat. The defender is deciding whether to swap and retire.`
+        )
+      );
     } else if (swapped) {
-      outcomeText =
-        `${target.name} trades gifts and retires with ${target.gift ? target.gift.label : "the other gift"}. ` +
-        `${actor.name} keeps ${actor.gift ? actor.gift.label : "the gift"} and stays at the ${G.seatWord(actor.rank)}.`;
+      outcomeText.append(
+        document.createTextNode(`${target.name} trades gifts and retires with `),
+        giftTag(target.gift ? target.gift.label : "the other gift"),
+        document.createTextNode(`. ${actor.name} keeps `),
+        giftTag(actor.gift ? actor.gift.label : "the gift"),
+        document.createTextNode(` and stays at the ${G.seatWord(actor.rank)}.`)
+      );
     } else {
-      outcomeText = `No gifts swap. ${winner.name} and ${loser.name} trade seats — ${winner.name} is now the ${G.seatWord(winner.rank)}.`;
+      outcomeText.append(
+        document.createTextNode(
+          `No gifts swap. ${winner.name} and ${loser.name} trade seats — ${winner.name} is now the ${G.seatWord(winner.rank)}.`
+        )
+      );
     }
-    outcome.append(el("p", "outcome-text", outcomeText));
+    outcome.append(outcomeText);
 
     if (duel.fallback) {
       outcome.append(
@@ -645,13 +730,15 @@
     }
     if (state.phase === "end") {
       const keeper = G.playerById(state, state.winnerId);
-      outcome.append(
-        el(
-          "p",
-          "outcome-text outcome-text--final",
-          `That was the last challenge. ${keeper ? keeper.name : "The last active seat"} is the last seat standing — and inherits the title Keeper of the Boar.`
-        )
+      const finalLine = el("p", "outcome-text outcome-text--final");
+      finalLine.append(
+        document.createTextNode(
+          `That was the last challenge. ${keeper ? keeper.name : "The last active seat"} is the last seat standing — and inherits the title `
+        ),
+        term("Keeper of the Boar"),
+        document.createTextNode(".")
       );
+      outcome.append(finalLine);
     }
     panel.append(outcome);
 
@@ -698,28 +785,41 @@
 
     dialog.append(el("p", "eyebrow", "Defender’s call"));
     dialog.append(el("h2", "modal-title", `${defender.name} wins the duel.`));
-    dialog.append(
-      el(
-        "p",
-        "modal-desc",
-        `${defender.name} holds the ${G.seatWord(defender.rank)} seat now. Keep the gift and stay in the Raid, or swap gifts and retire with the other one.`
-      )
+
+    const modalDesc = el("p", "modal-desc");
+    modalDesc.append(
+      document.createTextNode(`${defender.name} holds the ${G.seatWord(defender.rank)} seat now. Keep the gift and stay in `),
+      term("The Raid"),
+      document.createTextNode(", or swap gifts and retire with the other one.")
     );
+    dialog.append(modalDesc);
 
     const options = el("div", "modal-options");
 
     const keep = el("button", "modal-option");
     keep.type = "button";
     keep.append(el("span", "modal-option-label", "Keep and stay"));
-    keep.append(el("strong", null, defenderGift));
-    keep.append(el("span", null, `Stay in the Raid at the ${G.seatWord(defender.rank)} seat.`));
+    keep.append(giftTag(defenderGift, true));
+    const keepNote = el("span");
+    keepNote.append(
+      document.createTextNode("Stay in "),
+      term("The Raid"),
+      document.createTextNode(` at the ${G.seatWord(defender.rank)} seat.`)
+    );
+    keep.append(keepNote);
     keep.addEventListener("click", () => resolveDecision("keep"));
 
     const swap = el("button", "modal-option modal-option--swap");
     swap.type = "button";
     swap.append(el("span", "modal-option-label", "Swap and retire"));
-    swap.append(el("strong", null, challengerGift));
-    swap.append(el("span", null, `Leave the game with it. ${challenger.name} stays with ${defenderGift}.`));
+    swap.append(giftTag(challengerGift, true));
+    const swapNote = el("span");
+    swapNote.append(
+      document.createTextNode(`Leave the game with it. ${challenger.name} stays with `),
+      giftTag(defenderGift),
+      document.createTextNode(".")
+    );
+    swap.append(swapNote);
     swap.addEventListener("click", () => resolveDecision("swap"));
 
     options.append(keep, swap);
@@ -805,13 +905,15 @@
 
     panel.append(el("p", "eyebrow eyebrow--light", "The Keep"));
     panel.append(el("h2", "end-title", `${winner ? winner.name : "The last seat"} is the Keeper of the Boar.`));
-    panel.append(
-      el(
-        "p",
-        "end-sub",
-        "One active seat remains. Everyone keeps the gift in their hands — and the last seat becomes the Keeper of the Boar, chores included."
-      )
+    const endSub = el("p", "end-sub");
+    endSub.append(
+      document.createTextNode(
+        "One active seat remains. Everyone keeps the gift in their hands — and the last seat becomes the "
+      ),
+      term("Keeper of the Boar"),
+      document.createTextNode(", chores included.")
     );
+    panel.append(endSub);
 
     const finalList = el("ol", "final-list");
     G.rankOrder(state).forEach((player) => {
@@ -819,7 +921,13 @@
       row.append(el("span", "seat-chip", P.seatLabel(player.rank)));
 
       const text = el("span", "final-text");
-      text.append(el("span", "final-name", player.name), el("span", "final-gift", player.gift ? player.gift.label : "—"));
+      const finalGift = el("span", "final-gift");
+      if (player.gift) {
+        finalGift.append(giftTag(player.gift.label));
+      } else {
+        finalGift.textContent = "—";
+      }
+      text.append(el("span", "final-name", player.name), finalGift);
       row.append(text);
 
       row.append(el("span", "final-state", player.id === state.winnerId ? "Keeper" : "Retired"));
@@ -876,11 +984,12 @@
       const help = el("section", "side-card");
       help.append(el("h2", "side-title", "How the table works"));
       const steps = el("ol", "side-steps");
-      [
-        "Set your players and deal The Draw.",
-        "The Ace picks first; label the gifts as they open.",
-        "Run The Raid until one seat remains."
-      ].forEach((step) => steps.append(el("li", null, step)));
+      const stepOne = el("li");
+      stepOne.append(document.createTextNode("Set your players and deal "), term("The Draw"), document.createTextNode("."));
+      const stepTwo = el("li", null, "The Ace picks first; label the gifts as they open.");
+      const stepThree = el("li");
+      stepThree.append(document.createTextNode("Run "), term("The Raid"), document.createTextNode(" until one seat remains."));
+      steps.append(stepOne, stepTwo, stepThree);
       help.append(steps);
       help.append(linkTo("index.html#play", "Full rules"));
       sideEl.append(help);
@@ -898,9 +1007,13 @@
 
       const text = el("span", "roster-text");
       text.append(el("span", "roster-name", player.name));
-      text.append(
-        el("span", "roster-gift", player.gift ? player.gift.label : state.phase === "draw" ? "Awaiting pick" : "—")
-      );
+      const rosterGift = el("span", "roster-gift");
+      if (player.gift) {
+        rosterGift.append(giftTag(player.gift.label));
+      } else {
+        rosterGift.textContent = state.phase === "draw" ? "Awaiting pick" : "—";
+      }
+      text.append(rosterGift);
       row.append(text);
 
       const status = state.phase === "end"
@@ -917,9 +1030,13 @@
     const saga = el("section", "side-card");
     saga.append(el("h2", "side-title", "The saga"));
     const log = el("ol", "log");
+    const giftLabels = Array.from(
+      new Set(state.players.map((player) => (player.gift ? player.gift.label : "")).filter(Boolean))
+    );
     state.log.forEach((entry) => {
-      const item = el("li", "log-item", entry.text);
+      const item = el("li", "log-item");
       item.dataset.tone = entry.tone || "note";
+      item.append(emphasizeLogText(entry.text, giftLabels));
       log.append(item);
     });
     saga.append(log);
