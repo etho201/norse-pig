@@ -586,7 +586,7 @@
         el(
           "p",
           "outcome-text outcome-text--final",
-          `That was the last challenge. ${keeper ? keeper.name : "The last active seat"} is the last seat standing — the Keeper of the Boar.`
+          `That was the last challenge. ${keeper ? keeper.name : "The last active seat"} is the last seat standing — and inherits the boar.`
         )
       );
     }
@@ -636,7 +636,13 @@
 
     panel.append(el("p", "eyebrow eyebrow--light", "The Keep"));
     panel.append(el("h2", "end-title", `${winner ? winner.name : "The last seat"} is the Keeper of the Boar.`));
-    panel.append(el("p", "end-sub", "One active seat remains. Everyone keeps the gift in their hands."));
+    panel.append(
+      el(
+        "p",
+        "end-sub",
+        "One active seat remains. Everyone keeps the gift in their hands — and the last seat gets the boar, plus the chores."
+      )
+    );
 
     const finalList = el("ol", "final-list");
     G.rankOrder(state).forEach((player) => {
