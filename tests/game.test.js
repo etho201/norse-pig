@@ -94,6 +94,19 @@ function withRiggedDeal(hands, fn) {
   }
 }
 
+// A duel deals from one shuffled deck: the challenger's five, the defender's
+// five, then the tie-break cards in alternating order.
+function withRiggedDeck(tokens, fn) {
+  const original = P.shuffle;
+  const deck = tokens.map((token) => hand(token)[0]);
+  P.shuffle = () => deck.map((card) => ({ ...card }));
+  try {
+    return fn();
+  } finally {
+    P.shuffle = original;
+  }
+}
+
 function giftIds(state) {
   return state.players.map((player) => (player.gift ? player.gift.id : null)).sort();
 }
@@ -184,18 +197,6 @@ test("a tied hand is settled by a card draw, not by re-ranking the table", () =>
   assert(order[1].tiebreak.length > 0, "the second seat drew a tie-break card");
   assertEqual(order[2].name, "Germund", "everyone else keeps their original place");
   assertEqual(order[2].tiebreak.length, 0, "no tie-break card for a clear seat");
-});
-
-test("redeal mode produces a clear order without tie-break cards", () => {
-  const state = G.createGame({
-    names: ["Erik", "Renee", "Germund", "Carol", "Mike"],
-    rules: { drawTies: "redeal" }
-  });
-  G.startDraw(state, seeded(9));
-  const order = G.rankOrder(state);
-  for (let i = 0; i < order.length - 1; i += 1) {
-    assert(P.compareHands(order[i].handResult, order[i + 1].handResult) < 0, "strict order");
-  }
 });
 
 /* -------------------------------------------------------------------------
@@ -305,6 +306,9 @@ test("passing out of turn is rejected", () => {
   assertThrows(() => G.pass(state, notActor.id), "expected an out-of-turn error");
 });
 
+const WEAK_HAND = "2s 3h 4d 5c 7s";
+const STRONG_HAND = "As Ah Ad Kc Ks";
+
 /* -------------------------------------------------------------------------
    Challenges
 ------------------------------------------------------------------------- */
@@ -366,41 +370,86 @@ test("challenging a higher seat is rejected", () => {
   assertThrows(() => G.challenge(state, actor.id, higher.id));
 });
 
-test("a duel tie goes to the defender by default", () => {
+test("a tied duel is settled by one extra card each", () => {
   const state = G.createGame({ names: ["Erik", "Renee", "Germund", "Carol", "Mike"] });
   G.startDraw(state, seeded(14));
   G.assignGifts(state, []);
 
   const actor = G.nextActor(state);
   const target = G.legalTargets(state, actor.id)[0];
-  const before = {
-    actorRank: actor.rank,
-    targetRank: target.rank,
-    actorGift: actor.gift.id,
-    targetGift: target.gift.id
-  };
 
-  const tiedHand = hand("As Ah 9d 9c Ks");
-  const result = withRiggedDeal([tiedHand, tiedHand], () =>
+  const result = withRiggedDeck(
+    [
+      // Challenger: two pair, aces and nines, king kicker.
+      "As", "Ah", "9d", "9c", "Ks",
+      // Defender: an identical hand.
+      "Ad", "Ac", "9s", "9h", "Kh",
+      // Extra card each: the challenger's king upgrades them to aces and kings.
+      "Kd", "2c"
+    ],
+    () => G.challenge(state, actor.id, target.id, seeded(5))
+  );
+
+  assertEqual(result.duel.extraCards, 1, "one extra card each");
+  assertEqual(result.duel.challengerCards.length, 6, "the challenger holds six cards");
+  assertEqual(result.duel.targetCards.length, 6, "the defender holds six cards");
+  assertEqual(result.duel.challengerResult.name, "Two pair");
+  assertEqual(result.duel.challengerResult.tiebreak, [14, 13, 9], "the extra king makes a better two pair");
+  assertEqual(result.duel.targetResult.tiebreak, [14, 9, 13], "the defender is still aces and nines");
+  assertEqual(result.challengerWins, true, "the upgraded hand wins");
+  assertEqual(result.duel.fallback, false, "the tie was broken");
+
+  const dealt = [...result.duel.challengerCards, ...result.duel.targetCards].map((card) => card.rank + card.suit);
+  assertEqual(new Set(dealt).size, dealt.length, "no card is dealt twice");
+});
+
+test("a duel with no tie deals only five cards each", () => {
+  const state = G.createGame({ names: ["Erik", "Renee", "Germund", "Carol"] });
+  G.startDraw(state, seeded(15));
+  G.assignGifts(state, []);
+
+  const actor = G.nextActor(state);
+  const target = G.legalTargets(state, actor.id)[0];
+  const result = withRiggedDeck([...WEAK_HAND.split(" "), ...STRONG_HAND.split(" ")], () =>
     G.challenge(state, actor.id, target.id, seeded(5))
   );
 
-  assertEqual(result.duel.comparison, 0, "the duel should be an exact tie");
-  assertEqual(result.challengerWins, false, "the defender takes a tied duel");
-  assertEqual(actor.active, true, "the challenger stays active");
-  assertEqual(actor.rank, before.targetRank, "ranks swap on a tie");
-  assertEqual(target.rank, before.actorRank, "ranks swap on a tie");
-  assertEqual(actor.gift.id, before.actorGift, "no gift swap on a tie");
-  assertEqual(target.gift.id, before.targetGift, "no gift swap on a tie");
+  assertEqual(result.duel.extraCards, 0, "no tie-break needed");
+  assertEqual(result.duel.challengerCards.length, 5);
+  assertEqual(result.duel.targetCards.length, 5);
+  assertEqual(result.duel.fallback, false);
+});
+
+test("two unbeatable hands are capped, and the defender takes it", () => {
+  const state = G.createGame({ names: ["Erik", "Renee", "Germund", "Carol"] });
+  G.startDraw(state, seeded(16));
+  G.assignGifts(state, []);
+
+  const actor = G.nextActor(state);
+  const target = G.legalTargets(state, actor.id)[0];
+
+  const result = withRiggedDeck(
+    [
+      "As", "Ks", "Qs", "Js", "10s",
+      "Ah", "Kh", "Qh", "Jh", "10h",
+      "2c", "2d", "2h", "2s", "3c", "3d", "3h", "3s", "4c", "4d",
+      "4h", "4s", "5c", "5d", "5h", "5s", "6c", "6d", "6h", "6s"
+    ],
+    () => G.challenge(state, actor.id, target.id, seeded(5))
+  );
+
+  assertEqual(result.duel.challengerResult.name, "Royal flush");
+  assertEqual(result.duel.targetResult.name, "Royal flush");
+  assertEqual(result.duel.extraCards, 10, "the cap is ten extra cards");
+  assertEqual(result.duel.challengerCards.length, 15);
+  assertEqual(result.duel.fallback, true, "the fallback is flagged");
+  assertEqual(result.challengerWins, false, "the defender takes an unresolvable tie");
 });
 
 /* -------------------------------------------------------------------------
    Defender's reward variant
 ------------------------------------------------------------------------- */
 console.log("\nDefender's reward variant");
-
-const WEAK_HAND = "2s 3h 4d 5c 7s";
-const STRONG_HAND = "As Ah Ad Kc Ks";
 
 function pendingVariantState() {
   const state = G.createGame({
@@ -419,7 +468,7 @@ function pendingVariantState() {
     targetGift: target.gift.id
   };
 
-  const result = withRiggedDeal([hand(WEAK_HAND), hand(STRONG_HAND)], () =>
+  const result = withRiggedDeck([...WEAK_HAND.split(" "), ...STRONG_HAND.split(" ")], () =>
     G.challenge(state, actor.id, target.id, seeded(3))
   );
 
@@ -433,7 +482,7 @@ test("the standard rule resolves a defender win without pausing", () => {
 
   const actor = G.nextActor(state);
   const target = G.legalTargets(state, actor.id)[0];
-  const result = withRiggedDeal([hand(WEAK_HAND), hand(STRONG_HAND)], () =>
+  const result = withRiggedDeck([...WEAK_HAND.split(" "), ...STRONG_HAND.split(" ")], () =>
     G.challenge(state, actor.id, target.id, seeded(3))
   );
 
@@ -504,7 +553,7 @@ test("swap and retire at two players ends the game", () => {
   const target = G.legalTargets(state, actor.id)[0];
   const targetGift = target.gift.id;
 
-  withRiggedDeal([hand(WEAK_HAND), hand(STRONG_HAND)], () =>
+  withRiggedDeck([...WEAK_HAND.split(" "), ...STRONG_HAND.split(" ")], () =>
     G.challenge(state, actor.id, target.id, seeded(3))
   );
 

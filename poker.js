@@ -224,6 +224,37 @@
     return 0;
   }
 
+  // The best five-card hand from five or more cards. Used for duel tie-breaks,
+  // where each player is dealt an extra card until one hand is clearly stronger.
+  function evaluateBestHand(cards) {
+    if (!Array.isArray(cards) || cards.length < 5) {
+      throw new Error("evaluateBestHand needs at least five cards");
+    }
+    if (cards.length === 5) {
+      return evaluateHand(cards);
+    }
+    if (cards.length > 15) {
+      throw new Error("evaluateBestHand supports up to fifteen cards");
+    }
+
+    let best = null;
+    for (let a = 0; a < cards.length - 4; a += 1) {
+      for (let b = a + 1; b < cards.length - 3; b += 1) {
+        for (let c = b + 1; c < cards.length - 2; c += 1) {
+          for (let d = c + 1; d < cards.length - 1; d += 1) {
+            for (let e = d + 1; e < cards.length; e += 1) {
+              const result = evaluateHand([cards[a], cards[b], cards[c], cards[d], cards[e]]);
+              if (!best || compareHands(result, best) < 0) {
+                best = result;
+              }
+            }
+          }
+        }
+      }
+    }
+    return best;
+  }
+
   // Returns hands sorted strongest-first with a 1-based place.
   // hasTies is true when two or more hands are exactly equal.
   function rankHands(hands) {
@@ -289,6 +320,7 @@
     shuffle,
     dealHands,
     evaluateHand,
+    evaluateBestHand,
     compareHands,
     rankHands,
     seatLabel,

@@ -165,6 +165,51 @@ test("rankHands orders a clean field strongest-first", () => {
 });
 
 /* -------------------------------------------------------------------------
+   Best five of more than five
+------------------------------------------------------------------------- */
+console.log("\nBest five of more than five");
+
+test("a sixth card can complete a royal flush", () => {
+  const result = P.evaluateBestHand(hand("As Ks Qs Js 10s 2h"));
+  assertEqual(result.name, "Royal flush");
+  assertEqual(result.tiebreak, [14]);
+});
+
+test("a sixth card can complete a straight flush", () => {
+  const result = P.evaluateBestHand(hand("9h 8h 7h 6h 2c 5h"));
+  assertEqual(result.name, "Straight flush");
+  assertEqual(result.tiebreak, [9]);
+});
+
+test("a sixth card can upgrade two pair", () => {
+  const result = P.evaluateBestHand(hand("As Ah 9d 9c Ks Kd"));
+  assertEqual(result.name, "Two pair");
+  assertEqual(result.tiebreak, [14, 13, 9]);
+});
+
+test("the best five can beat the five-card hand it came from", () => {
+  const sixCards = hand("2s 3h 4d 5c 6s 7h");
+  assertEqual(P.evaluateBestHand(sixCards).name, "Straight");
+  assertEqual(P.compareHands(P.evaluateBestHand(sixCards), P.evaluateHand(sixCards.slice(0, 5))) < 0, true);
+});
+
+test("two six-card hands compare by their best five", () => {
+  const upgraded = P.evaluateBestHand(hand("As Ah 9d 9c Ks Kd"));
+  const unchanged = P.evaluateBestHand(hand("Ad Ac 9s 9h Kh 2c"));
+  assertEqual(P.compareHands(upgraded, unchanged) < 0, true);
+});
+
+test("evaluateBestHand rejects fewer than five cards", () => {
+  let threw = false;
+  try {
+    P.evaluateBestHand(hand("As Ks Qs Js"));
+  } catch (error) {
+    threw = true;
+  }
+  assertTrue(threw, "expected an error for four cards");
+});
+
+/* -------------------------------------------------------------------------
    Deck, dealing, seats
 ------------------------------------------------------------------------- */
 console.log("\nDeck, dealing and seats");

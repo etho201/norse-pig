@@ -94,7 +94,7 @@
     }
     return {
       names,
-      rules: { drawTies: "card", duelTies: "defender", defenderSwap: false },
+      rules: { defenderSwap: false },
       gifts: []
     };
   }
@@ -271,18 +271,6 @@
 
     const rulesRow = el("div", "rules-row");
     rulesRow.append(
-      selectField("draw-ties", "Round 1 ties", [
-        ["card", "Draw a card (recommended)"],
-        ["redeal", "Redeal the whole table"]
-      ], draft.rules.drawTies, (value) => {
-        draft.rules.drawTies = value;
-      }),
-      selectField("duel-ties", "Duel ties", [
-        ["defender", "Defender wins (recommended)"],
-        ["redeal", "Redeal the duel"]
-      ], draft.rules.duelTies, (value) => {
-        draft.rules.duelTies = value;
-      }),
       selectField("defender-swap", "Defender's reward", [
         ["standard", "Standard: seat only"],
         ["variant", "Variant: swap & retire"]
@@ -293,6 +281,11 @@
     form.append(rulesRow);
 
     form.append(
+      el(
+        "p",
+        "field-note",
+        "Round 1 ties: draw one card each and keep the poker hands as dealt. Duel ties: deal one extra card each and compare the best five, until one hand is clearly stronger."
+      ),
       el(
         "p",
         "field-note",
@@ -584,11 +577,11 @@
 
     const duelEl = el("div", "duel");
     duelEl.append(
-      duelSide("Challenger", actor, duel.challengerCards, duel.challengerResult, challengerWins, duelView.challengerSeat)
+      duelSide("Challenger", actor, duel.challengerCards, duel.challengerResult, challengerWins, duelView.challengerSeat, duel.extraCards)
     );
     duelEl.append(el("div", "duel-vs", "VS"));
     duelEl.append(
-      duelSide("Defender", target, duel.targetCards, duel.targetResult, !challengerWins, duelView.defenderSeat)
+      duelSide("Defender", target, duel.targetCards, duel.targetResult, !challengerWins, duelView.defenderSeat, duel.extraCards)
     );
     panel.append(duelEl);
 
@@ -612,8 +605,18 @@
     }
     outcome.append(el("p", "outcome-text", outcomeText));
 
-    if (duel.comparison === 0) {
-      outcome.append(el("p", "outcome-text outcome-text--note", "The hands tied, and the defender takes it."));
+    if (duel.fallback) {
+      outcome.append(
+        el("p", "outcome-text outcome-text--note", "Even after ten extra cards the hands were level, so the defender takes it.")
+      );
+    } else if (duel.extraCards > 0) {
+      outcome.append(
+        el(
+          "p",
+          "outcome-text outcome-text--note",
+          `The five-card hands tied; ${duel.extraCards === 1 ? "one extra card" : `${duel.extraCards} extra cards`} each settled it.`
+        )
+      );
     }
     if (state.phase === "end") {
       const keeper = G.playerById(state, state.winnerId);
@@ -621,7 +624,7 @@
         el(
           "p",
           "outcome-text outcome-text--final",
-          `That was the last challenge. ${keeper ? keeper.name : "The last active seat"} is the last seat standing — and inherits the boar.`
+          `That was the last challenge. ${keeper ? keeper.name : "The last active seat"} is the last seat standing — and inherits the title Keeper of the Boar.`
         )
       );
     }
@@ -742,7 +745,7 @@
     }
   }
 
-  function duelSide(role, player, cards, result, won, seatLabel) {
+  function duelSide(role, player, cards, result, won, seatLabel, extraCards) {
     const side = el("div", `duel-side${won ? " is-winner" : ""}`);
     side.append(el("span", "duel-role", role));
 
@@ -755,6 +758,11 @@
     side.append(hand);
 
     side.append(el("p", "duel-hand-name", result.name));
+    if (extraCards > 0) {
+      side.append(
+        el("p", "duel-tie-note", `${extraCards} extra card${extraCards === 1 ? "" : "s"} each — best five`)
+      );
+    }
     return side;
   }
 
@@ -776,7 +784,7 @@
       el(
         "p",
         "end-sub",
-        "One active seat remains. Everyone keeps the gift in their hands — and the last seat gets the boar, plus the chores."
+        "One active seat remains. Everyone keeps the gift in their hands — and the last seat becomes the Keeper of the Boar, chores included."
       )
     );
 
@@ -809,11 +817,7 @@
 
   function playAgain() {
     const names = state.players.map((player) => player.name);
-    const rules = {
-      drawTies: state.rules.drawTies,
-      duelTies: state.rules.duelTies,
-      defenderSwap: state.rules.defenderSwap
-    };
+    const rules = { defenderSwap: state.rules.defenderSwap };
     state = G.createGame({ names, rules });
     G.startDraw(state);
     duelView = null;
@@ -826,11 +830,7 @@
   function resetGame() {
     if (state) {
       draft.names = state.players.map((player) => player.name);
-      draft.rules = {
-        drawTies: state.rules.drawTies,
-        duelTies: state.rules.duelTies,
-        defenderSwap: state.rules.defenderSwap
-      };
+      draft.rules = { defenderSwap: state.rules.defenderSwap };
     }
     state = null;
     duelView = null;

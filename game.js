@@ -25,8 +25,9 @@
   const MIN_PLAYERS = 3;
   const MAX_PLAYERS = 10;
   const MAX_TIE_ROUNDS = 40;
-  const MAX_DRAW_REDEALS = 25;
-  const MAX_DUEL_REDEALS = 30;
+  // Each tied duel deals one extra card to each player. The cap only matters in
+  // the vanishingly rare case where both hands are already unbeatable.
+  const MAX_DUEL_EXTRA_CARDS = 10;
 
   const SEAT_WORDS = { 1: "Ace", 2: "King", 3: "Queen", 4: "Jack" };
 
@@ -71,8 +72,6 @@
     return {
       players,
       rules: {
-        drawTies: rules.drawTies === "redeal" ? "redeal" : "card",
-        duelTies: rules.duelTies === "redeal" ? "redeal" : "defender",
         // Optional house rule: a defending winner may trade gifts and retire.
         defenderSwap: rules.defenderSwap === true
       },
@@ -201,51 +200,29 @@
     const random = typeof rng === "function" ? rng : Math.random;
     const count = state.players.length;
 
-    let order = null;
     let tiebreakUsed = false;
 
-    // The strict rule: redeal the whole table until nobody ties.
-    if (state.rules.drawTies === "redeal") {
-      for (let attempt = 0; attempt < MAX_DRAW_REDEALS && !order; attempt += 1) {
-        const dealt = P.dealHands(count, 5, random);
-        const entries = state.players.map((player, index) => ({
-          player,
-          cards: dealt[index],
-          result: P.evaluateHand(dealt[index]),
-          tiebreak: []
-        }));
-        const sorted = entries.slice().sort((a, b) => P.compareHands(a.result, b.result));
-        const tied = sorted.some(
-          (entry, index) => index > 0 && P.compareHands(entry.result, sorted[index - 1].result) === 0
-        );
-        if (!tied) {
-          order = sorted;
-        }
+    // Round 1 ties are always settled by drawing one card each. The poker
+    // hands stand as dealt, so the rest of the table is never re-ranked.
+    const dealt = P.dealHands(count, 5, random);
+    const entries = state.players.map((player, index) => ({
+      player,
+      cards: dealt[index],
+      result: P.evaluateHand(dealt[index]),
+      tiebreak: []
+    }));
+    const sorted = entries.slice().sort((a, b) => P.compareHands(a.result, b.result));
+
+    const order = [];
+    groupRuns(sorted).forEach((run) => {
+      if (run.length === 1) {
+        order.push(run[0]);
+        return;
       }
-    }
-
-    // House rule (and redeal fallback): draw a card to break each tie.
-    if (!order) {
-      const dealt = P.dealHands(count, 5, random);
-      const entries = state.players.map((player, index) => ({
-        player,
-        cards: dealt[index],
-        result: P.evaluateHand(dealt[index]),
-        tiebreak: []
-      }));
-      const sorted = entries.slice().sort((a, b) => P.compareHands(a.result, b.result));
-
-      order = [];
-      groupRuns(sorted).forEach((run) => {
-        if (run.length === 1) {
-          order.push(run[0]);
-          return;
-        }
-        tiebreakUsed = true;
-        breakTie(run, random);
-        order.push(...run.slice().sort(compareTiebreak));
-      });
-    }
+      tiebreakUsed = true;
+      breakTie(run, random);
+      order.push(...run.slice().sort(compareTiebreak));
+    });
 
     order.forEach((entry, index) => {
       const player = entry.player;
@@ -352,34 +329,53 @@
   }
 
   function dealDuel(state, random) {
-    let duel = null;
+    // One deck for both hands and every tie-break card, so no card is ever
+    // dealt twice in the same duel.
+    const deck = P.shuffle(P.createDeck(), random);
+    let index = 0;
 
-    for (let attempt = 0; attempt < MAX_DUEL_REDEALS; attempt += 1) {
-      const hands = P.dealHands(2, 5, random);
-      const challengerResult = P.evaluateHand(hands[0]);
-      const targetResult = P.evaluateHand(hands[1]);
-      const comparison = P.compareHands(challengerResult, targetResult);
+    const challengerCards = deck.slice(index, index + 5);
+    index += 5;
+    const targetCards = deck.slice(index, index + 5);
+    index += 5;
 
-      duel = {
-        challengerCards: hands[0],
-        targetCards: hands[1],
-        challengerResult,
-        targetResult,
-        comparison,
-        redeals: attempt
-      };
+    let challengerResult = P.evaluateHand(challengerCards);
+    let targetResult = P.evaluateHand(targetCards);
+    let comparison = P.compareHands(challengerResult, targetResult);
+    let extraCards = 0;
 
-      if (comparison !== 0) {
-        return duel;
-      }
-
-      // Tie: the defender wins immediately unless the table agreed to redeal.
-      if (state.rules.duelTies === "defender") {
-        return duel;
-      }
+    // A tied duel deals one extra card to each player and compares the best
+    // five. Repeat until a hand is clearly stronger.
+    while (comparison === 0 && extraCards < MAX_DUEL_EXTRA_CARDS && index + 2 <= deck.length) {
+      challengerCards.push(deck[index]);
+      targetCards.push(deck[index + 1]);
+      index += 2;
+      extraCards += 1;
+      challengerResult = P.evaluateBestHand(challengerCards);
+      targetResult = P.evaluateBestHand(targetCards);
+      comparison = P.compareHands(challengerResult, targetResult);
     }
 
-    return duel;
+    return {
+      challengerCards,
+      targetCards,
+      challengerResult,
+      targetResult,
+      comparison,
+      extraCards,
+      fallback: comparison === 0
+    };
+  }
+
+  function duelNote(duel) {
+    if (duel.fallback) {
+      return " Even after ten extra cards the hands were level, so the defender takes it.";
+    }
+    if (duel.extraCards > 0) {
+      const drawn = duel.extraCards === 1 ? "an extra card" : `${duel.extraCards} extra cards`;
+      return ` The five-card hands tied, so ${drawn} each settled it.`;
+    }
+    return "";
   }
 
   function challenge(state, actorId, targetId, rng) {
@@ -416,8 +412,9 @@
         tone: "win",
         text:
           `${actor.name} (${actorSeat}) challenged ${target.name} (${targetSeat}) with a ` +
-          `${duel.challengerResult.name.toLowerCase()} against a ${duel.targetResult.name.toLowerCase()} — and won. ` +
-          `Gifts swap; ${actor.name} retires with ${actor.gift ? actor.gift.label : "the better gift"}.`
+          `${duel.challengerResult.name.toLowerCase()} against a ${duel.targetResult.name.toLowerCase()} — and won.` +
+          duelNote(duel) +
+          ` Gifts swap; ${actor.name} retires with ${actor.gift ? actor.gift.label : "the better gift"}.`
       });
 
       advance(state);
@@ -427,14 +424,13 @@
       actor.rank = target.rank;
       target.rank = rank;
 
-      const tieNote = duel.comparison === 0 ? " Their hands tied, and the defender takes it. " : " ";
       state.log.push({
         tone: "lose",
         text:
           `${actor.name} (${actorSeat}) challenged ${target.name} (${targetSeat}) with a ` +
           `${duel.challengerResult.name.toLowerCase()} against a ${duel.targetResult.name.toLowerCase()} — and lost.` +
-          tieNote +
-          `No gifts swap; they swap seats. ${target.name} is now the ${seatWord(target.rank)}.`
+          duelNote(duel) +
+          ` No gifts swap; they swap seats. ${target.name} is now the ${seatWord(target.rank)}.`
       });
 
       if (state.rules.defenderSwap) {

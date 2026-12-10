@@ -3896,6 +3896,10 @@ select.input {
   line-height: 1.5;
 }
 
+.rules-row .field {
+  max-width: 360px;
+}
+
 .form-error {
   margin: 0;
   padding: 0.6rem 0.8rem;
@@ -4190,7 +4194,7 @@ select.input {
   justify-items: center;
   align-content: start;
   gap: 0.4rem;
-  padding: 0.9rem 0.55rem;
+  padding: 0.95rem 0.8rem;
   border: 1px solid var(--line);
   border-radius: 13px;
   background: #fffdf8;
@@ -4236,6 +4240,19 @@ select.input {
 
 .mini-hand--lg {
   gap: 3px;
+}
+
+.duel .mini-hand {
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.duel-tie-note {
+  margin-top: 0.15rem;
+  color: var(--gold-deep);
+  font-size: 0.66rem;
+  font-weight: 700;
+  text-align: center;
 }
 
 .outcome {

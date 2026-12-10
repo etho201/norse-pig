@@ -27,12 +27,12 @@ Use a local server rather than double-clicking `index.html`; it keeps the Google
 1. **Set the table.** Choose 3–10 players. Names are prefilled from `family.js`; edit or add anyone.
 2. **The Draw.** Everyone gets a real five-card hand, ranked strongest to weakest into seats A, K, Q, J, 10, 9… Ties are broken by drawing a single card (the house rule), and the poker hands stand.
 3. **Gifts, opened.** Optionally label each gift as it is unwrapped, so the raid log reads like the real table ("wool socks", "the big box"). Blank labels become Gift 1, Gift 2, and so on.
-4. **The Raid.** The highest active seat acts: challenge a lower seat or pass and retire. Challenger wins → gifts swap and the challenger retires. Challenger loses → no swap, seats swap, and the challenger stays in. The roster, the current turn, and the saga update after every move. With the optional **Defender's reward → Variant: swap & retire** rule, a defending winner is offered a dialog: keep the gift and stay, or swap gifts and retire.
+4. **The Raid.** The highest active seat acts: challenge a lower seat or pass and retire. Challenger wins → gifts swap and the challenger retires. Challenger loses → no swap, seats swap, and the challenger stays in. A tied duel deals one extra card each and compares the best five, repeating until a hand is clearly stronger. The roster, the current turn, and the saga update after every move. With the optional **Defender's reward → Variant: swap & retire** rule, a defending winner is offered a dialog: keep the gift and stay, or swap gifts and retire.
 5. **The Keep.** When one active seat remains, the table shows the Keeper, the final gift for everyone, and a print-ready summary.
 
 The game saves to `localStorage` after every action, so a refresh or a locked phone does not lose the table. **New game** starts over.
 
-The two disputed rulings are selectable in setup: how Round 1 ties break (draw a card or redeal the whole table) and how duel ties resolve (defender wins or redeal the duel). The defaults match the House Rules page.
+Ties follow fixed house rules: Round 1 ties draw one card each (the poker hands stand as dealt), and duel ties deal one extra card each and compare the best five, repeating until a hand is clearly stronger. The only selectable rule is the optional **Defender's reward** variant below.
 
 ## Rule experiments
 
@@ -65,9 +65,9 @@ node tests/poker.test.js
 node tests/game.test.js
 ```
 
-`poker.test.js` runs 39 assertions covering all ten hand categories, every tie-break, exact ties, the 52-card deck limit, dealing, and seat labels.
+`poker.test.js` runs 45 assertions covering all ten hand categories, every tie-break, exact ties, the best-five-of-more evaluator, the 52-card deck limit, dealing, and seat labels.
 
-`game.test.js` runs 22 assertions covering the digital table: player limits, rank order, card tie-breaks, gift assignment, legal challenges, passing, both challenge outcomes, duel ties, full games played to the end, gift conservation, and JSON round-tripping.
+`game.test.js` runs 30 assertions covering the digital table: player limits, rank order, card tie-breaks, gift assignment, legal challenges, passing, both challenge outcomes, extra-card duel ties, the unbeatable-hand fallback, the optional defender variant, full games played to the end, gift conservation, and JSON round-tripping.
 
 Both exit non-zero on failure, so they can go straight into CI. The same poker engine powers the **Deal yourself a seat** demo and the digital table, so passing tests mean the ranking logic is sound.
 
