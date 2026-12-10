@@ -272,8 +272,8 @@
     const rulesRow = el("div", "rules-row");
     rulesRow.append(
       selectField("defender-swap", "Defender's reward", [
-        ["standard", "Standard: seat only"],
-        ["variant", "Variant: swap & retire"]
+        ["standard", "No gift swap — seat only"],
+        ["variant", "Option to swap and retire"]
       ], draft.rules.defenderSwap ? "variant" : "standard", (value) => {
         draft.rules.defenderSwap = value === "variant";
       })
@@ -289,7 +289,7 @@
       el(
         "p",
         "field-note",
-        "The swap & retire variant lets a defending winner trade gifts and leave the game instead of keeping the gift and staying."
+        "With the option to swap and retire, a defending winner may trade gifts and leave the game instead of keeping the gift and staying."
       )
     );
 
