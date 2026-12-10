@@ -94,7 +94,7 @@
     }
     return {
       names,
-      rules: { drawTies: "card", duelTies: "defender" },
+      rules: { drawTies: "card", duelTies: "defender", defenderSwap: false },
       gifts: []
     };
   }
@@ -176,10 +176,13 @@
     mainEl.replaceChildren();
 
     if (!state) {
+      document.body.classList.remove("modal-open");
       mainEl.append(renderSetup());
       renderSide();
       return;
     }
+
+    const pending = Boolean(state.pendingDecision);
 
     if (state.phase === "draw") {
       mainEl.append(renderDraw());
@@ -192,6 +195,11 @@
       mainEl.append(renderEnd());
     }
 
+    if (pending) {
+      mainEl.append(renderDecisionModal());
+    }
+
+    document.body.classList.toggle("modal-open", pending);
     renderSide();
   }
 
@@ -274,9 +282,23 @@
         ["redeal", "Redeal the duel"]
       ], draft.rules.duelTies, (value) => {
         draft.rules.duelTies = value;
+      }),
+      selectField("defender-swap", "Defender's reward", [
+        ["standard", "Standard: seat only"],
+        ["variant", "Variant: swap & retire"]
+      ], draft.rules.defenderSwap ? "variant" : "standard", (value) => {
+        draft.rules.defenderSwap = value === "variant";
       })
     );
     form.append(rulesRow);
+
+    form.append(
+      el(
+        "p",
+        "field-note",
+        "The swap & retire variant lets a defending winner trade gifts and leave the game instead of keeping the gift and staying."
+      )
+    );
 
     const errorEl = el("p", "form-error");
     errorEl.hidden = true;
@@ -537,12 +559,17 @@
       duelView = G.challenge(state, actor.id, target.id);
       save();
       render();
-      announce(
-        duelView.challengerWins
-          ? `${actor.name} wins the duel and retires with the gift.`
-          : `${target.name} wins the duel. The seats swap.`
-      );
-      focusFirst(["#next-turn"]);
+
+      if (duelView.pendingDefender) {
+        announce(`${target.name} wins the duel. Defender, choose whether to swap and retire.`);
+      } else {
+        announce(
+          duelView.challengerWins
+            ? `${actor.name} wins the duel and retires with the gift.`
+            : `${target.name} wins the duel. The seats swap.`
+        );
+        focusFirst(["#next-turn"]);
+      }
     } catch (error) {
       showToast(error.message);
     }
@@ -550,6 +577,8 @@
 
   function renderDuel() {
     const { duel, actor, target, challengerWins } = duelView;
+    const pending = Boolean(state.pendingDecision);
+    const swapped = duelView.defenderChoice === "swap";
     const panel = el("section", "panel raid-panel");
     panel.append(panelHead("The duel", "Two hands, one gift", "The challenger's hand against the defender's. Stronger hand takes it."));
 
@@ -568,15 +597,21 @@
 
     const winner = challengerWins ? actor : target;
     const loser = challengerWins ? target : actor;
-    outcome.append(
-      el(
-        "p",
-        "outcome-text",
-        challengerWins
-          ? `Gifts swap, and ${winner.name} retires with ${winner.gift ? winner.gift.label : "the better gift"}.`
-          : `No gifts swap. ${winner.name} and ${loser.name} trade seats — ${winner.name} is now the ${G.seatWord(winner.rank)}.`
-      )
-    );
+
+    let outcomeText;
+    if (challengerWins) {
+      outcomeText = `Gifts swap, and ${winner.name} retires with ${winner.gift ? winner.gift.label : "the better gift"}.`;
+    } else if (pending) {
+      outcomeText = `${target.name} takes the ${G.seatWord(target.rank)} seat. The defender is deciding whether to swap and retire.`;
+    } else if (swapped) {
+      outcomeText =
+        `${target.name} trades gifts and retires with ${target.gift ? target.gift.label : "the other gift"}. ` +
+        `${actor.name} keeps ${actor.gift ? actor.gift.label : "the gift"} and stays at the ${G.seatWord(actor.rank)}.`;
+    } else {
+      outcomeText = `No gifts swap. ${winner.name} and ${loser.name} trade seats — ${winner.name} is now the ${G.seatWord(winner.rank)}.`;
+    }
+    outcome.append(el("p", "outcome-text", outcomeText));
+
     if (duel.comparison === 0) {
       outcome.append(el("p", "outcome-text outcome-text--note", "The hands tied, and the defender takes it."));
     }
@@ -592,18 +627,119 @@
     }
     panel.append(outcome);
 
-    const next = button("btn btn-primary", state.phase === "end" ? "See the results" : "Next turn", "arrow");
-    next.id = "next-turn";
-    next.addEventListener("click", () => {
-      duelView = null;
-      render();
-      focusFirst([".target-btn", "#pass-btn", ".btn-primary"]);
-    });
-    const nextRow = el("div", "panel-actions");
-    nextRow.append(next);
-    panel.append(nextRow);
+    if (!pending) {
+      const next = button("btn btn-primary", state.phase === "end" ? "See the results" : "Next turn", "arrow");
+      next.id = "next-turn";
+      next.addEventListener("click", () => {
+        duelView = null;
+        render();
+        focusFirst([".target-btn", "#pass-btn", ".btn-primary"]);
+      });
+      const nextRow = el("div", "panel-actions");
+      nextRow.append(next);
+      panel.append(nextRow);
+    }
 
     return panel;
+  }
+
+  /* ------------------------------------------------------------------------
+     The defender's decision
+  ------------------------------------------------------------------------ */
+
+  function renderDecisionModal() {
+    const pending = state.pendingDecision;
+    const defender = G.playerById(state, pending.defenderId);
+    const challenger = G.playerById(state, pending.challengerId);
+
+    const overlay = el("div", "modal-overlay");
+    const dialog = el("div", "modal");
+    dialog.setAttribute("role", "dialog");
+    dialog.setAttribute("aria-modal", "true");
+    dialog.setAttribute("aria-labelledby", "decision-title");
+    dialog.setAttribute("aria-describedby", "decision-desc");
+
+    if (!defender || !challenger) {
+      dialog.append(el("h2", "modal-title", "The duel is missing its players."));
+      overlay.append(dialog);
+      return overlay;
+    }
+
+    const defenderGift = defender.gift ? defender.gift.label : "your gift";
+    const challengerGift = challenger.gift ? challenger.gift.label : "their gift";
+
+    dialog.append(el("p", "eyebrow", "Defender’s call"));
+    dialog.append(el("h2", "modal-title", `${defender.name} wins the duel.`));
+    dialog.append(
+      el(
+        "p",
+        "modal-desc",
+        `${defender.name} holds the ${G.seatWord(defender.rank)} seat now. Keep the gift and stay in the Raid, or swap gifts and retire with the other one.`
+      )
+    );
+
+    const options = el("div", "modal-options");
+
+    const keep = el("button", "modal-option");
+    keep.type = "button";
+    keep.append(el("span", "modal-option-label", "Keep and stay"));
+    keep.append(el("strong", null, defenderGift));
+    keep.append(el("span", null, `Stay in the Raid at the ${G.seatWord(defender.rank)} seat.`));
+    keep.addEventListener("click", () => resolveDecision("keep"));
+
+    const swap = el("button", "modal-option modal-option--swap");
+    swap.type = "button";
+    swap.append(el("span", "modal-option-label", "Swap and retire"));
+    swap.append(el("strong", null, challengerGift));
+    swap.append(el("span", null, `Leave the game with it. ${challenger.name} stays with ${defenderGift}.`));
+    swap.addEventListener("click", () => resolveDecision("swap"));
+
+    options.append(keep, swap);
+    dialog.append(options);
+    dialog.append(el("p", "modal-note", "Escape keeps your gift."));
+
+    dialog.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        resolveDecision("keep");
+        return;
+      }
+      if (event.key === "Tab") {
+        event.preventDefault();
+        (document.activeElement === keep ? swap : keep).focus();
+      }
+    });
+
+    overlay.append(dialog);
+    window.requestAnimationFrame(() => keep.focus());
+    return overlay;
+  }
+
+  function resolveDecision(choice) {
+    const pending = state.pendingDecision;
+    if (!pending) {
+      return;
+    }
+
+    const defender = G.playerById(state, pending.defenderId);
+    const defenderName = defender ? defender.name : "The defender";
+
+    try {
+      G.resolveDefenderDecision(state, choice);
+      if (duelView) {
+        duelView.defenderChoice = choice;
+      }
+      save();
+      render();
+      announce(
+        choice === "swap"
+          ? `${defenderName} swaps gifts and retires.`
+          : `${defenderName} keeps the gift and stays.`
+      );
+      focusFirst(["#next-turn"]);
+    } catch (error) {
+      showToast(error.message);
+    }
   }
 
   function duelSide(role, player, cards, result, won, seatLabel) {
@@ -673,7 +809,11 @@
 
   function playAgain() {
     const names = state.players.map((player) => player.name);
-    const rules = { drawTies: state.rules.drawTies, duelTies: state.rules.duelTies };
+    const rules = {
+      drawTies: state.rules.drawTies,
+      duelTies: state.rules.duelTies,
+      defenderSwap: state.rules.defenderSwap
+    };
     state = G.createGame({ names, rules });
     G.startDraw(state);
     duelView = null;
@@ -686,7 +826,11 @@
   function resetGame() {
     if (state) {
       draft.names = state.players.map((player) => player.name);
-      draft.rules = { drawTies: state.rules.drawTies, duelTies: state.rules.duelTies };
+      draft.rules = {
+        drawTies: state.rules.drawTies,
+        duelTies: state.rules.duelTies,
+        defenderSwap: state.rules.defenderSwap
+      };
     }
     state = null;
     duelView = null;
@@ -890,6 +1034,22 @@
       state = restored;
       if (state.phase === "draw") {
         draft.gifts = [];
+      }
+      if (state.pendingDecision && state.pendingDecision.kind === "defender-swap") {
+        const pending = state.pendingDecision;
+        const actor = G.playerById(state, pending.challengerId);
+        const target = G.playerById(state, pending.defenderId);
+        if (actor && target && pending.duel) {
+          duelView = {
+            challengerWins: false,
+            duel: pending.duel,
+            actor,
+            target,
+            challengerSeat: pending.challengerSeat,
+            defenderSeat: pending.defenderSeat,
+            pendingDefender: true
+          };
+        }
       }
     }
 

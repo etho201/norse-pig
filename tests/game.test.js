@@ -395,6 +395,135 @@ test("a duel tie goes to the defender by default", () => {
 });
 
 /* -------------------------------------------------------------------------
+   Defender's reward variant
+------------------------------------------------------------------------- */
+console.log("\nDefender's reward variant");
+
+const WEAK_HAND = "2s 3h 4d 5c 7s";
+const STRONG_HAND = "As Ah Ad Kc Ks";
+
+function pendingVariantState() {
+  const state = G.createGame({
+    names: ["Erik", "Renee", "Germund", "Carol"],
+    rules: { defenderSwap: true }
+  });
+  G.startDraw(state, seeded(12));
+  G.assignGifts(state, []);
+
+  const actor = G.nextActor(state);
+  const target = G.legalTargets(state, actor.id)[0];
+  const before = {
+    actorRank: actor.rank,
+    targetRank: target.rank,
+    actorGift: actor.gift.id,
+    targetGift: target.gift.id
+  };
+
+  const result = withRiggedDeal([hand(WEAK_HAND), hand(STRONG_HAND)], () =>
+    G.challenge(state, actor.id, target.id, seeded(3))
+  );
+
+  return { state, actor, target, before, result };
+}
+
+test("the standard rule resolves a defender win without pausing", () => {
+  const state = G.createGame({ names: ["Erik", "Renee", "Germund", "Carol", "Mike"] });
+  G.startDraw(state, seeded(11));
+  G.assignGifts(state, []);
+
+  const actor = G.nextActor(state);
+  const target = G.legalTargets(state, actor.id)[0];
+  const result = withRiggedDeal([hand(WEAK_HAND), hand(STRONG_HAND)], () =>
+    G.challenge(state, actor.id, target.id, seeded(3))
+  );
+
+  assertEqual(result.challengerWins, false, "the defender should win");
+  assertEqual(result.pendingDefender, false, "no pause under the standard rule");
+  assertEqual(state.pendingDecision, null);
+  assertEqual(state.phase, "raid");
+  assert(state.actorId !== null, "the turn should advance");
+});
+
+test("the variant swaps seats, then pauses for the defender", () => {
+  const { state, actor, target, before, result } = pendingVariantState();
+
+  assertEqual(result.pendingDefender, true);
+  assert(state.pendingDecision && state.pendingDecision.kind === "defender-swap", "pending decision");
+  assertEqual(state.phase, "raid");
+  assertEqual(state.actorId, null, "nobody acts until the choice is made");
+  assertEqual(actor.rank, before.targetRank, "seats swap before the decision");
+  assertEqual(target.rank, before.actorRank, "seats swap before the decision");
+  assertEqual(actor.gift.id, before.actorGift, "gifts are untouched until the decision");
+  assertEqual(target.gift.id, before.targetGift, "gifts are untouched until the decision");
+});
+
+test("passing or challenging is blocked while the defender decides", () => {
+  const { state, actor, target } = pendingVariantState();
+  assertThrows(() => G.pass(state, actor.id), "passing should be blocked");
+  assertThrows(() => G.challenge(state, actor.id, target.id, seeded(4)), "challenging should be blocked");
+});
+
+test("swap and retire exchanges gifts and removes the defender", () => {
+  const { state, actor, target, before } = pendingVariantState();
+
+  const resolved = G.resolveDefenderDecision(state, "swap");
+
+  assertEqual(resolved.choice, "swap");
+  assertEqual(target.active, false, "the defender retires");
+  assertEqual(target.retired, true, "the defender is retired");
+  assertEqual(actor.active, true, "the challenger stays");
+  assertEqual(actor.gift.id, before.targetGift, "the challenger takes the defender's old gift");
+  assertEqual(target.gift.id, before.actorGift, "the defender leaves with the challenger's old gift");
+  assertEqual(state.pendingDecision, null);
+  assertEqual(state.phase, "raid", "three players remain");
+  assert(state.actorId !== null, "the turn advances");
+});
+
+test("keeping the gift leaves the defender in the game", () => {
+  const { state, actor, target, before } = pendingVariantState();
+
+  const resolved = G.resolveDefenderDecision(state, "keep");
+
+  assertEqual(resolved.choice, "keep");
+  assertEqual(target.active, true, "the defender stays");
+  assertEqual(target.retired, false);
+  assertEqual(actor.gift.id, before.actorGift, "no gifts swap");
+  assertEqual(target.gift.id, before.targetGift, "no gifts swap");
+  assertEqual(state.pendingDecision, null);
+  assertEqual(state.phase, "raid");
+});
+
+test("swap and retire at two players ends the game", () => {
+  const state = G.createGame({ names: ["Erik", "Renee", "Germund"], rules: { defenderSwap: true } });
+  G.startDraw(state, seeded(13));
+  G.assignGifts(state, []);
+
+  G.pass(state, state.actorId);
+
+  const actor = G.nextActor(state);
+  const target = G.legalTargets(state, actor.id)[0];
+  const targetGift = target.gift.id;
+
+  withRiggedDeal([hand(WEAK_HAND), hand(STRONG_HAND)], () =>
+    G.challenge(state, actor.id, target.id, seeded(3))
+  );
+
+  G.resolveDefenderDecision(state, "swap");
+
+  assertEqual(state.phase, "end");
+  assertEqual(state.winnerId, actor.id, "the challenger is the last active seat");
+  assertEqual(actor.gift.id, targetGift, "the challenger keeps the traded gift");
+});
+
+test("a pending defender decision survives a JSON round-trip", () => {
+  const { state } = pendingVariantState();
+  const restored = JSON.parse(JSON.stringify(state));
+  assert(restored.pendingDecision && restored.pendingDecision.kind === "defender-swap", "pending decision survives");
+  assertEqual(restored.pendingDecision.challengerId, state.pendingDecision.challengerId);
+  assert(restored.pendingDecision.duel && restored.pendingDecision.duel.challengerCards.length === 5, "duel is stored");
+});
+
+/* -------------------------------------------------------------------------
    Full games
 ------------------------------------------------------------------------- */
 console.log("\nFull games");

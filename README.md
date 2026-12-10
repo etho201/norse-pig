@@ -27,12 +27,36 @@ Use a local server rather than double-clicking `index.html`; it keeps the Google
 1. **Set the table.** Choose 3–10 players. Names are prefilled from `family.js`; edit or add anyone.
 2. **The Draw.** Everyone gets a real five-card hand, ranked strongest to weakest into seats A, K, Q, J, 10, 9… Ties are broken by drawing a single card (the house rule), and the poker hands stand.
 3. **Gifts, opened.** Optionally label each gift as it is unwrapped, so the raid log reads like the real table ("wool socks", "the big box"). Blank labels become Gift 1, Gift 2, and so on.
-4. **The Raid.** The highest active seat acts: challenge a lower seat or pass and retire. Challenger wins → gifts swap and the challenger retires. Challenger loses → no swap, seats swap, and the challenger stays in. The roster, the current turn, and the saga update after every move.
+4. **The Raid.** The highest active seat acts: challenge a lower seat or pass and retire. Challenger wins → gifts swap and the challenger retires. Challenger loses → no swap, seats swap, and the challenger stays in. The roster, the current turn, and the saga update after every move. With the optional **Defender's reward → Variant: swap & retire** rule, a defending winner is offered a dialog: keep the gift and stay, or swap gifts and retire.
 5. **The Keep.** When one active seat remains, the table shows the Keeper, the final gift for everyone, and a print-ready summary.
 
 The game saves to `localStorage` after every action, so a refresh or a locked phone does not lose the table. **New game** starts over.
 
 The two disputed rulings are selectable in setup: how Round 1 ties break (draw a card or redeal the whole table) and how duel ties resolve (defender wins or redeal the duel). The defaults match the House Rules page.
+
+## Rule experiments
+
+The default ruleset stays as printed: the challenger stakes their seat, the defender stakes their gift, and the winner takes the other's stake. Two defender-reward variants were considered and are recorded here in case the family wants to revisit them.
+
+### Variant 1 — swap and retire (available as an option)
+
+When the defender wins, the seats swap first, then the defender may trade gifts with the challenger and retire instead of keeping the gift and staying.
+
+- **Enable it** in the digital table under **Defender's reward → Variant: swap & retire**. When the defender wins, a dialog offers **Keep and stay** or **Swap and retire**.
+- **Why it is optional:** if the defender prefers the challenger's gift, the swap hands the losing challenger the gift they challenged for. The duel then decides *who retires* rather than *who gets the gift*. It is a coherent trade, but it changes what the duel is for.
+- Escape in the dialog keeps the gift (the standard outcome).
+
+### Variant 2 — swap and stay (rejected)
+
+The defender may swap gifts and remain active.
+
+- **Rejected** because the defender would collect both stakes: the better gift (in their view) and the higher seat, while the challenger must retire to get the gift. That makes defending strictly better than challenging.
+- It also hands the losing challenger the contested gift, so the duel decides even less.
+- Worth remembering why it is tempting: a challenge is evidence that the challenger wants the defender's gift, so the defender already holds the prize. Swapping is usually a taste-based trade, not an upgrade.
+
+### Default — seat only
+
+The defender keeps the gift that was just fought over and takes the challenger's seat: safety from everyone below, more legal targets, and the first move. In an eight-seat game, a seat-7 defender beating a seat-2 challenger jumps five places at once.
 
 ## Test the engines
 

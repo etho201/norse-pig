@@ -72,13 +72,16 @@
       players,
       rules: {
         drawTies: rules.drawTies === "redeal" ? "redeal" : "card",
-        duelTies: rules.duelTies === "redeal" ? "redeal" : "defender"
+        duelTies: rules.duelTies === "redeal" ? "redeal" : "defender",
+        // Optional house rule: a defending winner may trade gifts and retire.
+        defenderSwap: rules.defenderSwap === true
       },
       phase: "setup",
       actorId: null,
       winnerId: null,
       tiebreakUsed: false,
       deals: 0,
+      pendingDecision: null,
       log: []
     };
   }
@@ -259,6 +262,7 @@
     state.phase = "draw";
     state.actorId = null;
     state.winnerId = null;
+    state.pendingDecision = null;
     state.tiebreakUsed = tiebreakUsed;
     state.deals += 1;
 
@@ -301,6 +305,7 @@
     });
 
     state.phase = "raid";
+    state.pendingDecision = null;
     state.actorId = nextActor(state).id;
     state.log.push({
       tone: "gift",
@@ -317,6 +322,9 @@
   function requireTurn(state, actorId) {
     if (state.phase !== "raid") {
       throw new Error("The Raid is not running");
+    }
+    if (state.pendingDecision) {
+      throw new Error("The defender must choose first");
     }
     if (state.actorId !== actorId) {
       throw new Error("It is not that player's turn");
@@ -395,6 +403,7 @@
     // comparison < 0 means the challenger's hand is stronger.
     // An unresolved tie falls to the defender.
     const challengerWins = duel.comparison < 0;
+    let pendingDefender = false;
 
     if (challengerWins) {
       const swapped = actor.gift;
@@ -410,7 +419,10 @@
           `${duel.challengerResult.name.toLowerCase()} against a ${duel.targetResult.name.toLowerCase()} — and won. ` +
           `Gifts swap; ${actor.name} retires with ${actor.gift ? actor.gift.label : "the better gift"}.`
       });
+
+      advance(state);
     } else {
+      // The seats swap first, then the defender decides what to do with the win.
       const rank = actor.rank;
       actor.rank = target.rank;
       target.rank = rank;
@@ -424,9 +436,28 @@
           tieNote +
           `No gifts swap; they swap seats. ${target.name} is now the ${seatWord(target.rank)}.`
       });
-    }
 
-    advance(state);
+      if (state.rules.defenderSwap) {
+        pendingDefender = true;
+        state.actorId = null;
+        state.pendingDecision = {
+          kind: "defender-swap",
+          defenderId: target.id,
+          challengerId: actor.id,
+          challengerSeat: actorSeatLabel,
+          defenderSeat: targetSeatLabel,
+          duel
+        };
+        state.log.push({
+          tone: "note",
+          text:
+            `${target.name} may swap gifts with ${actor.name} and retire, ` +
+            `or keep the gift and stay in the Raid.`
+        });
+      } else {
+        advance(state);
+      }
+    }
 
     return {
       challengerWins,
@@ -435,7 +466,56 @@
       target,
       // Seats as they stood before the duel, for display.
       challengerSeat: actorSeatLabel,
-      defenderSeat: targetSeatLabel
+      defenderSeat: targetSeatLabel,
+      pendingDefender
+    };
+  }
+
+  // The optional defender's reward: trade gifts and retire, or keep the gift
+  // and stay. The seats have already swapped by the time this is called.
+  function resolveDefenderDecision(state, choice) {
+    const pending = state.pendingDecision;
+
+    if (!pending || pending.kind !== "defender-swap") {
+      throw new Error("There is no defender decision to resolve");
+    }
+
+    const defender = playerById(state, pending.defenderId);
+    const challenger = playerById(state, pending.challengerId);
+    if (!defender || !challenger) {
+      throw new Error("The duel players are missing");
+    }
+
+    const swap = choice === "swap";
+
+    if (swap) {
+      const gift = defender.gift;
+      defender.gift = challenger.gift;
+      challenger.gift = gift;
+      defender.active = false;
+      defender.retired = true;
+
+      state.log.push({
+        tone: "swap",
+        text:
+          `${defender.name} trades gifts with ${challenger.name} and retires with ` +
+          `${defender.gift ? defender.gift.label : "the other gift"}. ` +
+          `${challenger.name} keeps ${challenger.gift ? challenger.gift.label : "the gift"} and stays.`
+      });
+    } else {
+      state.log.push({
+        tone: "keep",
+        text: `${defender.name} keeps ${defender.gift ? defender.gift.label : "the gift"} and stays in the Raid.`
+      });
+    }
+
+    state.pendingDecision = null;
+    advance(state);
+
+    return {
+      choice: swap ? "swap" : "keep",
+      defender,
+      challenger
     };
   }
 
@@ -473,6 +553,7 @@
     legalTargets,
     pass,
     challenge,
+    resolveDefenderDecision,
     playerById,
     activePlayers,
     rankOrder,

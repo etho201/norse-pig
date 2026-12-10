@@ -3885,8 +3885,15 @@ select.input {
 
 .rules-row {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
   gap: 0.9rem;
+}
+
+.field-note {
+  margin-top: -0.35rem;
+  color: var(--ink-soft);
+  font-size: 0.74rem;
+  line-height: 1.5;
 }
 
 .form-error {
@@ -4669,11 +4676,130 @@ select.input {
   }
 }
 
+/* ---------- Defender decision modal ---------- */
+body.modal-open {
+  overflow: hidden;
+}
+
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgba(7, 28, 22, 0.76);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+}
+
+.modal {
+  width: min(100%, 520px);
+  max-height: calc(100vh - 2rem);
+  overflow: auto;
+  padding: clamp(1.2rem, 3vw, 1.8rem);
+  border: 1px solid rgba(201, 162, 74, 0.5);
+  border-radius: 18px;
+  background: var(--paper);
+  box-shadow: 0 40px 90px -40px rgba(0, 0, 0, 0.8);
+}
+
+.modal .eyebrow {
+  margin-bottom: 0.5rem;
+}
+
+.modal-title {
+  font-family: var(--font-display);
+  font-size: clamp(1.4rem, 3vw, 1.8rem);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.12;
+  text-wrap: balance;
+}
+
+.modal-desc {
+  margin-top: 0.5rem;
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+
+.modal-options {
+  display: grid;
+  gap: 0.6rem;
+  margin-top: 1rem;
+}
+
+.modal-option {
+  display: grid;
+  gap: 0.12rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fffdf8;
+  color: var(--ink);
+  font-family: var(--font-body);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background-color 0.16s ease, transform 0.16s ease;
+}
+
+.modal-option:hover {
+  border-color: var(--gold-deep);
+  background: rgba(201, 162, 74, 0.09);
+  transform: translateY(-1px);
+}
+
+.modal-option:focus-visible {
+  outline: 3px solid var(--gold-deep);
+  outline-offset: 2px;
+}
+
+.modal-option-label {
+  color: var(--gold-deep);
+  font-size: 0.58rem;
+  font-weight: 800;
+  letter-spacing: 0.13em;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+.modal-option strong {
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+.modal-option span:last-child {
+  color: var(--ink-soft);
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+
+.modal-option--swap {
+  border-color: rgba(158, 43, 37, 0.32);
+}
+
+.modal-option--swap .modal-option-label {
+  color: var(--berry);
+}
+
+.modal-note {
+  margin-top: 0.9rem;
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--line);
+  color: var(--ink-soft);
+  font-size: 0.72rem;
+  text-align: center;
+}
+
 @media print {
   .table-hero,
   .app-side,
   .setup-panel,
   .panel-actions,
+  .modal-overlay,
   .toast,
   .confetti {
     display: none !important;
