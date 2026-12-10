@@ -402,8 +402,12 @@
       );
     }
 
+    const order = G.rankOrder(state);
     const list = el("ol", "draw-list");
-    G.rankOrder(state).forEach((player, index) => {
+    order.forEach((player, index) => {
+      // The last seat is always last to pick, so give it a plain "Last" tag
+      // rather than an ordinal that implies a fixed pick number.
+      const isLast = index === order.length - 1;
       const row = el("li", `draw-row${index === 0 ? " is-top" : ""}`);
       row.append(el("span", "seat-chip draw-seat", P.seatLabel(player.rank)));
 
@@ -411,7 +415,7 @@
       info.append(
         el("span", "draw-name", player.name),
         el("span", "draw-hand", player.handName),
-        el("span", "pick-tag", `${ordinal(index + 1)} pick`)
+        el("span", "pick-tag", isLast ? "Last" : `${ordinal(index + 1)} pick`)
       );
       if (player.tiebreak && player.tiebreak.length) {
         info.append(
