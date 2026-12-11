@@ -83,6 +83,9 @@
       tiebreakUsed: false,
       deals: 0,
       pendingDecision: null,
+      // The pair that just duelled. They cannot duel each other again until
+      // somebody else has duelled.
+      lastDuel: null,
       log: []
     };
   }
@@ -109,14 +112,33 @@
     return activePlayers(state).sort((a, b) => a.rank - b.rank)[0] || null;
   }
 
-  // Legal challenges: active players in a strictly lower seat.
+  // The same two players cannot duel twice in a row: the next challenge must
+  // involve somebody else.
+  function isRematch(state, actorId, targetId) {
+    const last = state.lastDuel;
+    if (!last) {
+      return false;
+    }
+    return (
+      (last.a === actorId && last.b === targetId) ||
+      (last.b === actorId && last.a === targetId)
+    );
+  }
+
+  // Legal challenges: active players in a strictly lower seat, excluding the
+  // opponent from the immediately preceding duel.
   function legalTargets(state, actorId) {
     const actor = playerById(state, actorId);
     if (!actor || !actor.active) {
       return [];
     }
     return activePlayers(state)
-      .filter((player) => player.id !== actor.id && player.rank > actor.rank)
+      .filter((player) => {
+        if (player.id === actor.id || player.rank <= actor.rank) {
+          return false;
+        }
+        return !isRematch(state, actor.id, player.id);
+      })
       .sort((a, b) => a.rank - b.rank);
   }
 
@@ -246,6 +268,7 @@
     state.actorId = null;
     state.winnerId = null;
     state.pendingDecision = null;
+    state.lastDuel = null;
     state.tiebreakUsed = tiebreakUsed;
     state.deals += 1;
 
@@ -289,6 +312,7 @@
 
     state.phase = "raid";
     state.pendingDecision = null;
+    state.lastDuel = null;
     state.actorId = nextActor(state).id;
     state.log.push({
       tone: "gift",
@@ -397,6 +421,9 @@
     if (target.id === actor.id || target.rank <= actor.rank) {
       throw new Error("You can only challenge a lower seat");
     }
+    if (isRematch(state, actor.id, target.id)) {
+      throw new Error("Those two just duelled — challenge someone else or pass");
+    }
 
     return { actor, target };
   }
@@ -404,6 +431,8 @@
   // Shared by the dealt duel and the manually declared one. A null duel means
   // the table played this challenge with real cards.
   function applyDuelOutcome(state, actor, target, challengerWins, duel) {
+    state.lastDuel = { a: actor.id, b: target.id };
+
     const actorSeat = seatWord(actor.rank);
     const targetSeat = seatWord(target.rank);
     const actorSeatLabel = P.seatLabel(actor.rank);
@@ -542,6 +571,7 @@
     state.actorId = null;
     state.winnerId = null;
     state.pendingDecision = null;
+    state.lastDuel = null;
     state.tiebreakUsed = false;
     state.deals += 1;
     state.log = [
@@ -658,6 +688,7 @@
     rankOrder,
     nextActor,
     isOver,
+    isRematch,
     seatLabel,
     seatWord
   };

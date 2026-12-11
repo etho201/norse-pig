@@ -353,6 +353,11 @@
         "p",
         "field-note",
         "With the option to swap and retire, a defending winner may trade gifts and leave the game instead of keeping the gift and staying."
+      ),
+      el(
+        "p",
+        "field-note",
+        "No rematches: the same two players can't duel twice in a row. When only two remain, that ends the game after one duel."
       )
     );
 
@@ -727,7 +732,13 @@
 
     if (targets.length) {
       panel.append(
-        el("p", "raid-hint", `Challenge one of the ${targets.length} lower active ${targets.length === 1 ? "seat" : "seats"}, or pass.`)
+        el(
+          "p",
+          "raid-hint",
+          targets.length === 1
+            ? "Challenge the lower active seat, or pass."
+            : `Challenge one of the ${targets.length} lower active seats, or pass.`
+        )
       );
 
       const list = el("div", "target-list");
@@ -749,8 +760,17 @@
       });
       panel.append(list);
     } else {
+      const lowerSeats = G.activePlayers(state).filter(
+        (player) => player.id !== actor.id && player.rank > actor.rank
+      );
       panel.append(
-        el("p", "raid-hint raid-hint--none", "No lower active seats are left. The only move is to pass and retire.")
+        el(
+          "p",
+          "raid-hint raid-hint--none",
+          lowerSeats.length
+            ? "You can't challenge the same player twice in a row. Pass and retire."
+            : "No lower active seats are left. The only move is to pass and retire."
+        )
       );
     }
 

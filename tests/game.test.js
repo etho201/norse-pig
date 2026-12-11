@@ -704,6 +704,78 @@ test("a manual order survives a JSON round-trip", () => {
 });
 
 /* -------------------------------------------------------------------------
+   No back-to-back rematches
+------------------------------------------------------------------------- */
+console.log("\nNo rematches");
+
+test("the pair that just duelled cannot challenge each other again", () => {
+  const state = G.createGame({ names: ["Erik", "Renee", "Germund"], mode: "manual" });
+  G.startManualDraw(state, ["p1", "p2", "p3"]);
+  G.assignGifts(state, []);
+
+  const actor = G.nextActor(state);
+  const target = G.legalTargets(state, actor.id)[0];
+  G.declareChallenge(state, actor.id, target.id, "defender");
+
+  const defender = G.nextActor(state);
+  assertEqual(defender.id, target.id, "the defender acts next");
+  assertEqual(G.legalTargets(state, defender.id).map((player) => player.id), ["p3"], "only the third player is a target");
+  assertThrows(
+    () => G.declareChallenge(state, defender.id, actor.id, "challenger"),
+    "an immediate rematch is rejected"
+  );
+});
+
+test("at two players the defender must pass, ending the game", () => {
+  const state = G.createGame({ names: ["Erik", "Renee", "Germund"], mode: "manual" });
+  G.startManualDraw(state, ["p1", "p2", "p3"]);
+  G.assignGifts(state, []);
+
+  G.pass(state, G.nextActor(state).id);
+
+  const actor = G.nextActor(state);
+  const target = G.legalTargets(state, actor.id)[0];
+  G.declareChallenge(state, actor.id, target.id, "defender");
+
+  const defender = G.nextActor(state);
+  assertEqual(defender.id, target.id);
+  assertEqual(G.legalTargets(state, defender.id).length, 0, "the only lower seat is the previous opponent");
+
+  G.pass(state, defender.id);
+
+  assertEqual(state.phase, "end");
+  assertEqual(state.winnerId, actor.id, "the challenger is the last active seat");
+});
+
+test("a new draw clears the rematch restriction", () => {
+  const state = G.createGame({ names: ["Erik", "Renee", "Germund"], mode: "manual" });
+  G.startManualDraw(state, ["p1", "p2", "p3"]);
+  G.assignGifts(state, []);
+
+  const actor = G.nextActor(state);
+  const target = G.legalTargets(state, actor.id)[0];
+  G.declareChallenge(state, actor.id, target.id, "defender");
+  assert(state.lastDuel, "the duel is recorded");
+
+  G.startManualDraw(state, ["p2", "p1", "p3"]);
+  assertEqual(state.lastDuel, null, "a fresh draw has no rematch restriction");
+});
+
+test("a dealt duel records the pair, and it survives a round-trip", () => {
+  const state = G.createGame({ names: ["Erik", "Renee", "Germund", "Carol", "Mike"] });
+  G.startDraw(state, seeded(31));
+  G.assignGifts(state, []);
+
+  const actor = G.nextActor(state);
+  const target = G.legalTargets(state, actor.id)[0];
+  G.challenge(state, actor.id, target.id, seeded(7));
+
+  assertEqual(state.lastDuel, { a: actor.id, b: target.id });
+  const restored = JSON.parse(JSON.stringify(state));
+  assertEqual(restored.lastDuel, state.lastDuel);
+});
+
+/* -------------------------------------------------------------------------
    Full games
 ------------------------------------------------------------------------- */
 console.log("\nFull games");
