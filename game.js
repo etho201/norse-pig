@@ -46,6 +46,7 @@
   function createGame(options) {
     const opts = options || {};
     const names = Array.isArray(opts.names) ? opts.names : [];
+    const manual = opts.mode === "manual";
 
     if (names.length < MIN_PLAYERS || names.length > MAX_PLAYERS) {
       throw new Error(`Norse Pig needs ${MIN_PLAYERS} to ${MAX_PLAYERS} players`);
@@ -70,12 +71,13 @@
     });
 
     return {
+      mode: manual ? "manual" : "digital",
       players,
       rules: {
         // Optional house rule: a defending winner may trade gifts and retire.
         defenderSwap: rules.defenderSwap === true
       },
-      phase: "setup",
+      phase: manual ? "order" : "setup",
       actorId: null,
       winnerId: null,
       tiebreakUsed: false,
@@ -197,6 +199,10 @@
   ------------------------------------------------------------------------ */
 
   function startDraw(state, rng) {
+    if (state.mode === "manual") {
+      throw new Error("This table enters its own seat order");
+    }
+
     const random = typeof rng === "function" ? rng : Math.random;
     const count = state.players.length;
 
@@ -368,6 +374,9 @@
   }
 
   function duelNote(duel) {
+    if (!duel) {
+      return "";
+    }
     if (duel.fallback) {
       return " Even after ten extra cards the hands were level, so the defender takes it.";
     }
@@ -378,8 +387,7 @@
     return "";
   }
 
-  function challenge(state, actorId, targetId, rng) {
-    const random = typeof rng === "function" ? rng : Math.random;
+  function validateChallenge(state, actorId, targetId) {
     const actor = requireTurn(state, actorId);
     const target = playerById(state, targetId);
 
@@ -390,15 +398,20 @@
       throw new Error("You can only challenge a lower seat");
     }
 
+    return { actor, target };
+  }
+
+  // Shared by the dealt duel and the manually declared one. A null duel means
+  // the table played this challenge with real cards.
+  function applyDuelOutcome(state, actor, target, challengerWins, duel) {
     const actorSeat = seatWord(actor.rank);
     const targetSeat = seatWord(target.rank);
     const actorSeatLabel = P.seatLabel(actor.rank);
     const targetSeatLabel = P.seatLabel(target.rank);
-    const duel = dealDuel(state, random);
-
-    // comparison < 0 means the challenger's hand is stronger.
-    // An unresolved tie falls to the defender.
-    const challengerWins = duel.comparison < 0;
+    const handNote = duel
+      ? ` with a ${duel.challengerResult.name.toLowerCase()} against a ${duel.targetResult.name.toLowerCase()}`
+      : "";
+    const tieNote = duel ? duelNote(duel) : "";
     let pendingDefender = false;
 
     if (challengerWins) {
@@ -411,9 +424,8 @@
       state.log.push({
         tone: "win",
         text:
-          `${actor.name} (${actorSeat}) challenged ${target.name} (${targetSeat}) with a ` +
-          `${duel.challengerResult.name.toLowerCase()} against a ${duel.targetResult.name.toLowerCase()} — and won.` +
-          duelNote(duel) +
+          `${actor.name} (${actorSeat}) challenged ${target.name} (${targetSeat})${handNote} — and won.` +
+          tieNote +
           ` Gifts swap; ${actor.name} retires with ${actor.gift ? actor.gift.label : "the better gift"}.`
       });
 
@@ -427,9 +439,8 @@
       state.log.push({
         tone: "lose",
         text:
-          `${actor.name} (${actorSeat}) challenged ${target.name} (${targetSeat}) with a ` +
-          `${duel.challengerResult.name.toLowerCase()} against a ${duel.targetResult.name.toLowerCase()} — and lost.` +
-          duelNote(duel) +
+          `${actor.name} (${actorSeat}) challenged ${target.name} (${targetSeat})${handNote} — and lost.` +
+          tieNote +
           ` No gifts swap; they swap seats. ${target.name} is now the ${seatWord(target.rank)}.`
       });
 
@@ -442,7 +453,7 @@
           challengerId: actor.id,
           challengerSeat: actorSeatLabel,
           defenderSeat: targetSeatLabel,
-          duel
+          duel: duel || null
         };
         state.log.push({
           tone: "note",
@@ -457,7 +468,7 @@
 
     return {
       challengerWins,
-      duel,
+      duel: duel || null,
       actor,
       target,
       // Seats as they stood before the duel, for display.
@@ -465,6 +476,95 @@
       defenderSeat: targetSeatLabel,
       pendingDefender
     };
+  }
+
+  function challenge(state, actorId, targetId, rng) {
+    if (state.mode === "manual") {
+      throw new Error("This table declares each duel by hand");
+    }
+
+    const random = typeof rng === "function" ? rng : Math.random;
+    const { actor, target } = validateChallenge(state, actorId, targetId);
+    const duel = dealDuel(state, random);
+    const challengerWins = duel.comparison < 0;
+
+    return applyDuelOutcome(state, actor, target, challengerWins, duel);
+  }
+
+  // Manual mode: the table played the challenge with real cards and declares
+  // the winner. The engine applies the same outcome and writes the same saga.
+  function declareChallenge(state, actorId, targetId, winner) {
+    if (state.mode !== "manual") {
+      throw new Error("This table deals its own cards");
+    }
+    if (winner !== "challenger" && winner !== "defender") {
+      throw new Error("Declare the challenger or the defender as the winner");
+    }
+
+    const { actor, target } = validateChallenge(state, actorId, targetId);
+    return applyDuelOutcome(state, actor, target, winner === "challenger", null);
+  }
+
+  // Manual mode: the seat order comes from the real hands.
+  function startManualDraw(state, order) {
+    if (state.mode !== "manual") {
+      throw new Error("This game is dealt by the app");
+    }
+    if (!Array.isArray(order) || order.length !== state.players.length) {
+      throw new Error("Choose a seat for every player");
+    }
+
+    const seen = new Set();
+    const players = order.map((id) => {
+      const player = playerById(state, id);
+      if (!player) {
+        throw new Error("Unknown player in the seat order");
+      }
+      if (seen.has(id)) {
+        throw new Error("Each player needs a different seat");
+      }
+      seen.add(id);
+      return player;
+    });
+
+    players.forEach((player, index) => {
+      player.rank = index + 1;
+      player.hand = [];
+      player.handResult = null;
+      player.handName = "";
+      player.tiebreak = [];
+      player.active = true;
+      player.retired = false;
+      player.gift = null;
+    });
+
+    state.phase = "draw";
+    state.actorId = null;
+    state.winnerId = null;
+    state.pendingDecision = null;
+    state.tiebreakUsed = false;
+    state.deals += 1;
+    state.log = [
+      {
+        tone: "draw",
+        text: `The Draw is set by the real cards. ${players[0].name} takes the ${seatWord(1)} seat.`
+      }
+    ];
+
+    return state;
+  }
+
+  function editSeatOrder(state) {
+    if (state.mode !== "manual") {
+      throw new Error("This game is dealt by the app");
+    }
+    if (state.phase !== "draw") {
+      throw new Error("The seat order can only be changed before the Raid");
+    }
+    state.phase = "order";
+    state.actorId = null;
+    state.pendingDecision = null;
+    return state;
   }
 
   // The optional defender's reward: trade gifts and retire, or keep the gift
@@ -545,10 +645,13 @@
     MAX_PLAYERS,
     createGame,
     startDraw,
+    startManualDraw,
+    editSeatOrder,
     assignGifts,
     legalTargets,
     pass,
     challenge,
+    declareChallenge,
     resolveDefenderDecision,
     playerById,
     activePlayers,

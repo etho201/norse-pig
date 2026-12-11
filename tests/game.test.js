@@ -573,6 +573,137 @@ test("a pending defender decision survives a JSON round-trip", () => {
 });
 
 /* -------------------------------------------------------------------------
+   Manual mode (real cards)
+------------------------------------------------------------------------- */
+console.log("\nManual mode");
+
+test("a manual game starts by asking for the seat order", () => {
+  const state = G.createGame({ names: ["Erik", "Renee", "Germund", "Carol"], mode: "manual" });
+  assertEqual(state.mode, "manual");
+  assertEqual(state.phase, "order");
+  assertEqual(state.players.length, 4);
+});
+
+test("manual order sets the seats and clears the dealt hands", () => {
+  const state = G.createGame({ names: ["Erik", "Renee", "Germund", "Carol"], mode: "manual" });
+  G.startManualDraw(state, ["p3", "p1", "p4", "p2"]);
+
+  assertEqual(state.phase, "draw");
+  assertEqual(G.rankOrder(state).map((player) => player.name), ["Germund", "Erik", "Carol", "Renee"]);
+  state.players.forEach((player) => {
+    assertEqual(player.hand.length, 0, `${player.name} has no dealt hand`);
+    assertEqual(player.handName, "", "no hand name");
+    assertEqual(player.tiebreak.length, 0, "no tie-break cards");
+  });
+  assert(state.log[0].text.includes("real cards"), "the saga records the manual draw");
+});
+
+test("manual order rejects missing, duplicate, or unknown players", () => {
+  const state = G.createGame({ names: ["Erik", "Renee", "Germund", "Carol"], mode: "manual" });
+  assertThrows(() => G.startManualDraw(state, ["p1", "p2"]), "short order");
+  assertThrows(() => G.startManualDraw(state, ["p1", "p1", "p2", "p3"]), "duplicate player");
+  assertThrows(() => G.startManualDraw(state, ["p1", "p2", "p3", "pX"]), "unknown player");
+  assertEqual(state.phase, "order", "a failed order leaves the table in place");
+});
+
+test("the seat order can be reopened before the Raid", () => {
+  const state = G.createGame({ names: ["Erik", "Renee", "Germund"], mode: "manual" });
+  G.startManualDraw(state, ["p1", "p2", "p3"]);
+  G.editSeatOrder(state);
+  assertEqual(state.phase, "order");
+  G.startManualDraw(state, ["p2", "p1", "p3"]);
+  G.assignGifts(state, []);
+  assertThrows(() => G.editSeatOrder(state), "the order is locked once the Raid begins");
+});
+
+test("a declared challenger win swaps gifts and retires the challenger", () => {
+  const state = G.createGame({ names: ["Erik", "Renee", "Germund", "Carol"], mode: "manual" });
+  G.startManualDraw(state, ["p1", "p2", "p3", "p4"]);
+  G.assignGifts(state, []);
+
+  const actor = G.nextActor(state);
+  const target = G.legalTargets(state, actor.id)[0];
+  const before = { actorGift: actor.gift.id, targetGift: target.gift.id };
+
+  const result = G.declareChallenge(state, actor.id, target.id, "challenger");
+
+  assertEqual(result.duel, null, "no cards are dealt");
+  assertEqual(result.challengerWins, true);
+  assertEqual(result.pendingDefender, false);
+  assertEqual(actor.active, false, "the challenger retires");
+  assertEqual(actor.gift.id, before.targetGift, "the challenger takes the target's gift");
+  assertEqual(target.gift.id, before.actorGift, "the target takes the challenger's gift");
+  assert(!state.log[state.log.length - 1].text.includes("with a"), "the saga has no hand names");
+});
+
+test("a declared defender win swaps seats and keeps the gifts", () => {
+  const state = G.createGame({ names: ["Erik", "Renee", "Germund", "Carol"], mode: "manual" });
+  G.startManualDraw(state, ["p1", "p2", "p3", "p4"]);
+  G.assignGifts(state, []);
+
+  const actor = G.nextActor(state);
+  const target = G.legalTargets(state, actor.id)[0];
+  const before = {
+    actorRank: actor.rank,
+    targetRank: target.rank,
+    actorGift: actor.gift.id,
+    targetGift: target.gift.id
+  };
+
+  const result = G.declareChallenge(state, actor.id, target.id, "defender");
+
+  assertEqual(result.challengerWins, false);
+  assertEqual(actor.active, true, "the challenger stays");
+  assertEqual(actor.rank, before.targetRank, "seats swap");
+  assertEqual(target.rank, before.actorRank, "seats swap");
+  assertEqual(actor.gift.id, before.actorGift, "no gift swap");
+  assertEqual(target.gift.id, before.targetGift, "no gift swap");
+});
+
+test("a declared defender win honours the swap-and-retire variant", () => {
+  const state = G.createGame({
+    names: ["Erik", "Renee", "Germund"],
+    mode: "manual",
+    rules: { defenderSwap: true }
+  });
+  G.startManualDraw(state, ["p1", "p2", "p3"]);
+  G.assignGifts(state, []);
+
+  const actor = G.nextActor(state);
+  const target = G.legalTargets(state, actor.id)[0];
+
+  const result = G.declareChallenge(state, actor.id, target.id, "defender");
+
+  assertEqual(result.pendingDefender, true);
+  assert(state.pendingDecision, "the defender is asked");
+  assertEqual(state.actorId, null);
+
+  G.resolveDefenderDecision(state, "swap");
+  assertEqual(target.active, false, "the defender retires");
+  assertEqual(state.pendingDecision, null);
+});
+
+test("manual tables cannot use the dealt paths", () => {
+  const state = G.createGame({ names: ["Erik", "Renee", "Germund"], mode: "manual" });
+  assertThrows(() => G.startDraw(state, seeded(1)), "no random draw");
+  G.startManualDraw(state, ["p1", "p2", "p3"]);
+  G.assignGifts(state, []);
+  const actor = G.nextActor(state);
+  const target = G.legalTargets(state, actor.id)[0];
+  assertThrows(() => G.challenge(state, actor.id, target.id, seeded(1)), "no dealt duel");
+  assertThrows(() => G.declareChallenge(state, actor.id, target.id, "nobody"), "a winner must be named");
+});
+
+test("a manual order survives a JSON round-trip", () => {
+  const state = G.createGame({ names: ["Erik", "Renee", "Germund"], mode: "manual" });
+  G.startManualDraw(state, ["p2", "p3", "p1"]);
+  const restored = JSON.parse(JSON.stringify(state));
+  assertEqual(restored.mode, "manual");
+  assertEqual(restored.phase, "draw");
+  assertEqual(G.rankOrder(restored).map((player) => player.name), ["Renee", "Germund", "Erik"]);
+});
+
+/* -------------------------------------------------------------------------
    Full games
 ------------------------------------------------------------------------- */
 console.log("\nFull games");

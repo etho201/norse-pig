@@ -36,6 +36,7 @@
 
   let state = null;
   let duelView = null;
+  let declareView = null;
   let draft = createDraft(DEFAULT_COUNT);
   let toastTimer = 0;
 
@@ -147,7 +148,8 @@
     return {
       names,
       rules: { defenderSwap: false },
-      gifts: []
+      gifts: [],
+      manual: false
     };
   }
 
@@ -203,8 +205,11 @@
       if (!Array.isArray(restored.players) || restored.players.length < G.MIN_PLAYERS) {
         return null;
       }
-      if (!["draw", "raid", "end"].includes(restored.phase)) {
+      if (!["order", "draw", "raid", "end"].includes(restored.phase)) {
         return null;
+      }
+      if (restored.mode !== "manual") {
+        restored.mode = "digital";
       }
       return restored;
     } catch (error) {
@@ -235,8 +240,11 @@
     }
 
     const pending = Boolean(state.pendingDecision);
+    const declaring = Boolean(declareView);
 
-    if (state.phase === "draw") {
+    if (state.phase === "order") {
+      mainEl.append(renderOrder());
+    } else if (state.phase === "draw") {
       mainEl.append(renderDraw());
     } else if (duelView) {
       // Always show the duel that was just fought, even when it ended the game.
@@ -250,8 +258,11 @@
     if (pending) {
       mainEl.append(renderDecisionModal());
     }
+    if (declaring) {
+      mainEl.append(renderDeclareModal());
+    }
 
-    document.body.classList.toggle("modal-open", pending);
+    document.body.classList.toggle("modal-open", pending || declaring);
     renderSide();
   }
 
@@ -350,9 +361,35 @@
     errorEl.setAttribute("role", "alert");
     form.append(errorEl);
 
-    const submit = button("btn btn-primary btn-wide", "Deal The Draw", "cards");
+    const manualToggle = el("label", "check check--mode");
+    const manualInput = document.createElement("input");
+    manualInput.type = "checkbox";
+    manualInput.id = "manual-mode";
+    manualInput.checked = Boolean(draft.manual);
+    const manualBox = el("span", "check-box");
+    manualBox.append(svgIcon("check"));
+    const manualText = el("span", "check-text");
+    manualText.append(
+      el("strong", null, "Play with real cards"),
+      document.createElement("br"),
+      document.createTextNode(
+        "Enter the seat order from the real hands, then declare each duel. The cards decide; the app keeps the gifts and the saga."
+      )
+    );
+    manualToggle.append(manualInput, manualBox, manualText);
+    form.append(manualToggle);
+
+    const submit = el("button", "btn btn-primary btn-wide");
     submit.type = "submit";
+    const submitLabel = el("span", null, draft.manual ? "Enter the seat order" : "Deal The Draw");
+    submit.append(svgIcon(draft.manual ? "people" : "cards"), submitLabel);
     form.append(submit);
+
+    manualInput.addEventListener("change", () => {
+      draft.manual = manualInput.checked;
+      submitLabel.textContent = draft.manual ? "Enter the seat order" : "Deal The Draw";
+      submit.replaceChild(svgIcon(draft.manual ? "people" : "cards"), submit.firstChild);
+    });
 
     form.addEventListener("submit", (event) => {
       event.preventDefault();
@@ -409,7 +446,18 @@
     draft.names = names;
 
     try {
-      state = G.createGame({ names, rules: draft.rules });
+      state = G.createGame({ names, rules: draft.rules, mode: draft.manual ? "manual" : "digital" });
+
+      if (draft.manual) {
+        duelView = null;
+        declareView = null;
+        draft.gifts = [];
+        save();
+        render();
+        announce("Enter the seat order from the real cards.");
+        return;
+      }
+
       G.startDraw(state);
       duelView = null;
       draft.gifts = [];
@@ -424,6 +472,77 @@
         showToast(error.message);
       }
     }
+  }
+
+  /* ------------------------------------------------------------------------
+     Manual seat order
+  ------------------------------------------------------------------------ */
+
+  function renderOrder() {
+    const panel = el("section", "panel setup-panel");
+    panel.append(
+      panelHead(
+        "Real cards",
+        "Enter the seat order",
+        "Deal the hands at the table, then set each seat here. The strongest hand takes the Ace seat, and the Ace picks first."
+      )
+    );
+
+    const form = el("form", "order-form");
+    const list = el("div", "order-list");
+    const current = G.rankOrder(state);
+
+    current.forEach((player, index) => {
+      const row = el("label", "order-row");
+      row.append(el("span", "seat-chip", P.seatLabel(index + 1)));
+      const select = el("select", "input");
+      state.players.forEach((candidate) => {
+        const option = document.createElement("option");
+        option.value = candidate.id;
+        option.textContent = candidate.name;
+        option.selected = candidate.id === player.id;
+        select.append(option);
+      });
+      row.append(select);
+      list.append(row);
+    });
+
+    form.append(list);
+
+    const errorEl = el("p", "form-error");
+    errorEl.hidden = true;
+    errorEl.setAttribute("role", "alert");
+    form.append(errorEl);
+
+    const submit = button("btn btn-primary btn-wide", "Start the game", "cards");
+    submit.type = "submit";
+    form.append(submit);
+
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const order = [...form.querySelectorAll("select")].map((select) => select.value);
+      try {
+        G.startManualDraw(state, order);
+        draft.gifts = [];
+        save();
+        render();
+        announce("The seat order is set. Label the gifts as they open.");
+      } catch (error) {
+        errorEl.hidden = false;
+        errorEl.textContent = error.message;
+      }
+    });
+
+    panel.append(form);
+    panel.append(
+      el(
+        "p",
+        "panel-note",
+        "Every gift is opened before the Raid. The app keeps the seats, the swaps, and the saga; the cards decide the rest."
+      )
+    );
+
+    return panel;
   }
 
   /* ------------------------------------------------------------------------
@@ -464,11 +583,13 @@
       row.append(el("span", "seat-chip draw-seat", P.seatLabel(player.rank)));
 
       const info = el("div", "draw-info");
-      info.append(
-        el("span", "draw-name", player.name),
-        el("span", "draw-hand", player.handName),
-        el("span", "pick-tag", isLast ? "Last" : `${ordinal(index + 1)} pick`)
-      );
+      info.append(el("span", "draw-name", player.name));
+      if (player.handName) {
+        info.append(el("span", "draw-hand", player.handName));
+      } else if (state.mode === "manual") {
+        info.append(el("span", "draw-hand", "Seat set by the real cards"));
+      }
+      info.append(el("span", "pick-tag", isLast ? "Last" : `${ordinal(index + 1)} pick`));
       if (player.tiebreak && player.tiebreak.length) {
         info.append(
           el("span", "draw-tie", `Tie-break: ${player.tiebreak.map((card) => `${card.rank}${card.suit}`).join(", ")}`)
@@ -476,9 +597,11 @@
       }
       row.append(info);
 
-      const cards = el("div", "mini-hand");
-      player.hand.forEach((card) => cards.append(miniCard(card)));
-      row.append(cards);
+      if (player.hand.length) {
+        const cards = el("div", "mini-hand");
+        player.hand.forEach((card) => cards.append(miniCard(card)));
+        row.append(cards);
+      }
 
       list.append(row);
     });
@@ -520,37 +643,48 @@
       focusFirst([".target-btn", "#pass-btn"]);
     });
 
-    const redeal = el("button", "btn btn-outline btn-small");
-    redeal.type = "button";
-    const redealLabel = el("span", null, "Redeal the Draw");
-    redeal.append(svgIcon("cards"), redealLabel);
+    if (state.mode === "manual") {
+      const editOrder = button("btn btn-outline btn-small", "Edit seat order", "people");
+      editOrder.addEventListener("click", () => {
+        G.editSeatOrder(state);
+        save();
+        render();
+        announce("Edit the seat order from the real cards.");
+      });
+      actions.append(beginRaid, editOrder);
+    } else {
+      const redeal = el("button", "btn btn-outline btn-small");
+      redeal.type = "button";
+      const redealLabel = el("span", null, "Redeal the Draw");
+      redeal.append(svgIcon("cards"), redealLabel);
 
-    let redealArmed = false;
-    let redealTimer = 0;
-    redeal.addEventListener("click", () => {
-      if (!redealArmed) {
-        redealArmed = true;
-        redealLabel.textContent = "Tap again to redeal";
-        redeal.classList.add("is-armed");
-        announce("Tap again to redeal the Draw.");
+      let redealArmed = false;
+      let redealTimer = 0;
+      redeal.addEventListener("click", () => {
+        if (!redealArmed) {
+          redealArmed = true;
+          redealLabel.textContent = "Tap again to redeal";
+          redeal.classList.add("is-armed");
+          announce("Tap again to redeal the Draw.");
+          window.clearTimeout(redealTimer);
+          redealTimer = window.setTimeout(() => {
+            redealArmed = false;
+            redealLabel.textContent = "Redeal the Draw";
+            redeal.classList.remove("is-armed");
+          }, 4000);
+          return;
+        }
+
         window.clearTimeout(redealTimer);
-        redealTimer = window.setTimeout(() => {
-          redealArmed = false;
-          redealLabel.textContent = "Redeal the Draw";
-          redeal.classList.remove("is-armed");
-        }, 4000);
-        return;
-      }
+        G.startDraw(state);
+        draft.gifts = [];
+        save();
+        render();
+        announce("The Draw has been redealt.");
+      });
 
-      window.clearTimeout(redealTimer);
-      G.startDraw(state);
-      draft.gifts = [];
-      save();
-      render();
-      announce("The Draw has been redealt.");
-    });
-
-    actions.append(beginRaid, redeal);
+      actions.append(beginRaid, redeal);
+    }
     giftStep.append(actions);
     panel.append(giftStep);
 
@@ -642,6 +776,12 @@
   }
 
   function runChallenge(actor, target) {
+    if (state.mode === "manual") {
+      declareView = { actorId: actor.id, targetId: target.id };
+      render();
+      return;
+    }
+
     try {
       duelView = G.challenge(state, actor.id, target.id);
       save();
@@ -664,19 +804,34 @@
 
   function renderDuel() {
     const { duel, actor, target, challengerWins } = duelView;
+    const manual = !duel;
     const pending = Boolean(state.pendingDecision);
     const swapped = duelView.defenderChoice === "swap";
     const panel = el("section", "panel raid-panel");
-    panel.append(panelHead("The duel", "Two hands, one gift", "The challenger's hand against the defender's. Stronger hand takes it."));
+    panel.append(
+      panelHead(
+        "The duel",
+        "Two hands, one gift",
+        manual
+          ? "Played with real cards. The table declared the winner."
+          : "The challenger's hand against the defender's. Stronger hand takes it."
+      )
+    );
 
     const duelEl = el("div", "duel");
-    duelEl.append(
-      duelSide("Challenger", actor, duel.challengerCards, duel.challengerResult, challengerWins, duelView.challengerSeat, duel.extraCards)
-    );
-    duelEl.append(el("div", "duel-vs", "VS"));
-    duelEl.append(
-      duelSide("Defender", target, duel.targetCards, duel.targetResult, !challengerWins, duelView.defenderSeat, duel.extraCards)
-    );
+    if (manual) {
+      duelEl.append(manualSide("Challenger", actor, challengerWins, duelView.challengerSeat));
+      duelEl.append(el("div", "duel-vs", "VS"));
+      duelEl.append(manualSide("Defender", target, !challengerWins, duelView.defenderSeat));
+    } else {
+      duelEl.append(
+        duelSide("Challenger", actor, duel.challengerCards, duel.challengerResult, challengerWins, duelView.challengerSeat, duel.extraCards)
+      );
+      duelEl.append(el("div", "duel-vs", "VS"));
+      duelEl.append(
+        duelSide("Defender", target, duel.targetCards, duel.targetResult, !challengerWins, duelView.defenderSeat, duel.extraCards)
+      );
+    }
     panel.append(duelEl);
 
     const outcome = el("div", `outcome ${challengerWins ? "outcome--win" : "outcome--lose"}`);
@@ -715,11 +870,11 @@
     }
     outcome.append(outcomeText);
 
-    if (duel.fallback) {
+    if (duel && duel.fallback) {
       outcome.append(
         el("p", "outcome-text outcome-text--note", "Even after ten extra cards the hands were level, so the defender takes it.")
       );
-    } else if (duel.extraCards > 0) {
+    } else if (duel && duel.extraCards > 0) {
       outcome.append(
         el(
           "p",
@@ -891,6 +1046,136 @@
     return side;
   }
 
+  function manualSide(role, player, won, seatLabel) {
+    const side = el("div", `duel-side${won ? " is-winner" : ""}`);
+    side.append(el("span", "duel-role", role));
+
+    const nameLine = el("p", "duel-name");
+    nameLine.append(el("strong", null, player.name), el("span", "seat-chip", seatLabel || P.seatLabel(player.rank)));
+    side.append(nameLine);
+
+    const giftLine = el("p", "duel-hand-name");
+    giftLine.append(
+      document.createTextNode("Holding "),
+      giftTag(player.gift ? player.gift.label : "a gift")
+    );
+    side.append(giftLine);
+
+    return side;
+  }
+
+  /* ------------------------------------------------------------------------
+     Declaring a real-card duel
+  ------------------------------------------------------------------------ */
+
+  function renderDeclareModal() {
+    const actor = G.playerById(state, declareView.actorId);
+    const target = G.playerById(state, declareView.targetId);
+
+    const overlay = el("div", "modal-overlay");
+    const dialog = el("div", "modal");
+    dialog.setAttribute("role", "dialog");
+    dialog.setAttribute("aria-modal", "true");
+    dialog.setAttribute("aria-labelledby", "declare-title");
+    dialog.setAttribute("aria-describedby", "declare-desc");
+
+    if (!actor || !target) {
+      dialog.append(el("h2", "modal-title", "The duel is missing its players."));
+      overlay.append(dialog);
+      return overlay;
+    }
+
+    dialog.append(el("p", "eyebrow", "Real cards"));
+    dialog.append(el("h2", "modal-title", "Who won the challenge?"));
+    const desc = el("p", "modal-desc");
+    desc.id = "declare-desc";
+    desc.append(
+      document.createTextNode(
+        `${actor.name} (${G.seatWord(actor.rank)}) challenged ${target.name} (${G.seatWord(target.rank)}). Declare the winner as the cards decided.`
+      )
+    );
+    dialog.append(desc);
+
+    const options = el("div", "modal-options");
+
+    const challenger = el("button", "modal-option declare-option");
+    challenger.type = "button";
+    challenger.append(el("span", "modal-option-label", "Challenger won"));
+    challenger.append(el("strong", null, actor.name));
+    const challengerNote = el("span");
+    challengerNote.append(
+      document.createTextNode(`${G.seatWord(actor.rank)} seat · holding `),
+      giftTag(actor.gift ? actor.gift.label : "a gift")
+    );
+    challenger.append(challengerNote);
+
+    const defender = el("button", "modal-option declare-option");
+    defender.type = "button";
+    defender.append(el("span", "modal-option-label", "Defender won"));
+    defender.append(el("strong", null, target.name));
+    const defenderNote = el("span");
+    defenderNote.append(
+      document.createTextNode(`${G.seatWord(target.rank)} seat · holding `),
+      giftTag(target.gift ? target.gift.label : "a gift")
+    );
+    defender.append(defenderNote);
+
+    challenger.addEventListener("click", () => resolveDeclaration("challenger"));
+    defender.addEventListener("click", () => resolveDeclaration("defender"));
+
+    options.append(challenger, defender);
+    dialog.append(options);
+    dialog.append(el("p", "modal-note", "Escape cancels and returns to the table."));
+
+    dialog.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        cancelDeclaration();
+        return;
+      }
+      if (event.key === "Tab") {
+        event.preventDefault();
+        (document.activeElement === challenger ? defender : challenger).focus();
+      }
+    });
+
+    overlay.append(dialog);
+    window.requestAnimationFrame(() => challenger.focus());
+    return overlay;
+  }
+
+  function resolveDeclaration(winner) {
+    const pending = declareView;
+    if (!pending) {
+      return;
+    }
+
+    const actor = G.playerById(state, pending.actorId);
+    const target = G.playerById(state, pending.targetId);
+    if (!actor || !target) {
+      declareView = null;
+      render();
+      return;
+    }
+
+    try {
+      duelView = G.declareChallenge(state, actor.id, target.id, winner);
+      declareView = null;
+      save();
+      render();
+      announce(`${winner === "challenger" ? actor.name : target.name} wins the challenge.`);
+      focusFirst(["#next-turn"]);
+    } catch (error) {
+      showToast(error.message);
+    }
+  }
+
+  function cancelDeclaration() {
+    declareView = null;
+    render();
+    focusFirst([".target-btn", "#pass-btn"]);
+  }
+
   /* ------------------------------------------------------------------------
      The Keep
   ------------------------------------------------------------------------ */
@@ -951,10 +1236,21 @@
   function playAgain() {
     const names = state.players.map((player) => player.name);
     const rules = { defenderSwap: state.rules.defenderSwap };
-    state = G.createGame({ names, rules });
-    G.startDraw(state);
+    const manual = state.mode === "manual";
+
+    state = G.createGame({ names, rules, mode: manual ? "manual" : "digital" });
     duelView = null;
+    declareView = null;
     draft.gifts = [];
+
+    if (manual) {
+      save();
+      render();
+      announce("Enter the seat order for the new game.");
+      return;
+    }
+
+    G.startDraw(state);
     save();
     render();
     announce("A new Draw is dealt.");
@@ -964,9 +1260,11 @@
     if (state) {
       draft.names = state.players.map((player) => player.name);
       draft.rules = { defenderSwap: state.rules.defenderSwap };
+      draft.manual = state.mode === "manual";
     }
     state = null;
     duelView = null;
+    declareView = null;
     draft.gifts = [];
     clearSaved();
     render();
@@ -1181,10 +1479,10 @@
         const pending = state.pendingDecision;
         const actor = G.playerById(state, pending.challengerId);
         const target = G.playerById(state, pending.defenderId);
-        if (actor && target && pending.duel) {
+        if (actor && target) {
           duelView = {
             challengerWins: false,
-            duel: pending.duel,
+            duel: pending.duel || null,
             actor,
             target,
             challengerSeat: pending.challengerSeat,

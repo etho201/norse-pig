@@ -22,7 +22,7 @@ Use a local server rather than double-clicking `index.html`; it keeps the Google
 
 ## The digital table
 
-`table.html` is a companion for the real game, not a replacement. One phone sits on the table and keeps the bookkeeping:
+`table.html` is a companion for the real game, not a replacement. One phone sits on the table and keeps the bookkeeping. It can deal the hands itself, or you can play with real cards and enter the results by hand — see **Play with real cards** below.
 
 1. **Set the table.** Choose 3–10 players. Names are prefilled from `family.js`; edit or add anyone.
 2. **The Draw.** Everyone gets a real five-card hand, ranked strongest to weakest into seats A, K, Q, J, 10, 9… Ties are broken by drawing a single card (the house rule), and the poker hands stand.
@@ -33,6 +33,17 @@ Use a local server rather than double-clicking `index.html`; it keeps the Google
 The game saves to `localStorage` after every action, so a refresh or a locked phone does not lose the table. **New game** starts over.
 
 Ties follow fixed house rules: Round 1 ties draw one card each (the poker hands stand as dealt), and duel ties deal one extra card each and compare the best five, repeating until a hand is clearly stronger. The only selectable rule is the optional **Defender's reward** variant below.
+
+## Play with real cards
+
+The digital table also has a manual mode for playing with a real deck. Tick **Play with real cards** in setup:
+
+1. **Enter the seat order.** Deal real hands at the table, then set each seat (Ace first) from the dropdowns. Ties are settled at the table; enter the final order. The order can be reopened until the Raid begins.
+2. **Label the gifts** as they are opened, exactly as in the digital game.
+3. **Declare each challenge.** When someone challenges, a dialog asks **Challenger won** or **Defender won**. The engine applies the same rules — gifts swap and the challenger retires, or seats swap and the challenger stays — and writes the same saga, without hand names.
+4. **The Keep** works the same way.
+
+Nothing is random in this mode: no cards are dealt and no winner is decided by the app. The optional defender swap-and-retire variant still applies, and the table survives a refresh. Leave the box unticked to play the fully digital game; both modes share the same seats, gifts, rules, and saga.
 
 ## Rule experiments
 
@@ -67,7 +78,7 @@ node tests/game.test.js
 
 `poker.test.js` runs 45 assertions covering all ten hand categories, every tie-break, exact ties, the best-five-of-more evaluator, the 52-card deck limit, dealing, and seat labels.
 
-`game.test.js` runs 30 assertions covering the digital table: player limits, rank order, card tie-breaks, gift assignment, legal challenges, passing, both challenge outcomes, extra-card duel ties, the unbeatable-hand fallback, the optional defender variant, full games played to the end, gift conservation, and JSON round-tripping.
+`game.test.js` runs 39 assertions covering both tables: player limits, rank order, card tie-breaks, gift assignment, legal challenges, passing, both challenge outcomes, extra-card duel ties, the unbeatable-hand fallback, the optional defender variant, manual seat entry and declared challenges, full games played to the end, gift conservation, and JSON round-tripping.
 
 Both exit non-zero on failure, so they can go straight into CI. The same poker engine powers the **Deal yourself a seat** demo and the digital table, so passing tests mean the ranking logic is sound.
 
@@ -83,6 +94,7 @@ Both exit non-zero on failure, so they can go straight into CI. The same poker e
 8. **Content**: the wordmark should read **Norse Pig**, not "Norse Pia" (the gold gradient used to clip the *g* descender; it is fixed).
 9. **Digital table**: open `table.html`, pick 8 players, and deal. Seats should run A through 7 with five cards each. Begin the Raid, run it to the end, and confirm one Keeper remains with every gift still in play exactly once. Reload mid-game and confirm the table is restored. Press **New game** twice and confirm it returns to setup.
 10. **Final duel**: when only two seats remain and the higher seat wins a challenge, the duel hands and the outcome should appear first, with a **See the results** button. Only then should the Keeper screen replace them.
+11. **Real cards**: tick **Play with real cards**, submit, and set a seat order. The draw screen should show no cards. In the Raid, a challenge should open a *Who won the challenge?* dialog; declaring a winner should apply the normal gift/seat rule and log it without hand names. Reload mid-raid and confirm the manual table is restored.
 
 ## Project files
 
@@ -92,10 +104,10 @@ Both exit non-zero on failure, so they can go straight into CI. The same poker e
 | `table.html` | The digital table |
 | `styles.css` | Entire visual system for both pages, responsive rules, print stylesheet |
 | `poker.js` | Dependency-free five-card poker evaluator (browser + Node) |
-| `game.js` | The Draw / The Raid state machine: seats, gifts, turn order, log (browser + Node) |
+| `game.js` | The Draw / The Raid state machine: seats, gifts, turn order, declared duels, log (browser + Node) |
 | `family.js` | The shared 19-name family bucket used by both pages |
 | `app.js` | Gift value, scroll reveals, nav state, dealer demo, checklist, snow, confetti, print |
-| `table.js` | Digital table interface: setup, draw, raid, duel, roster, saga |
+| `table.js` | Table interface: setup, manual seat order, draw, raid, declared duels, roster, saga |
 | `tests/poker.test.js` | Node test suite for `poker.js` |
 | `tests/game.test.js` | Node test suite for `game.js` |
 | `images/norse-pig-hero-*.webp/jpg` | Optimized hero art (the original 3.1 MB PNG is still in `images/`) |
