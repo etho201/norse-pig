@@ -23,7 +23,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..900;1,9..144,400..900&amp;family=Nunito+Sans:ital,opsz,wght@0,6..12,300..900;1,6..12,300..900&amp;display=swap" rel="stylesheet" media="print" onload="this.media='all'">
   <noscript><link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..900;1,9..144,400..900&amp;family=Nunito+Sans:ital,opsz,wght@0,6..12,300..900;1,6..12,300..900&amp;display=swap" rel="stylesheet"></noscript>
-  <link rel="stylesheet" href="styles.css?v=20261211-21">
+  <link rel="stylesheet" href="styles.css?v=20261211-22">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -157,7 +157,7 @@
         <header class="section-head reveal">
           <p class="eyebrow"><span>The prompt</span></p>
           <h2>Let your AI assistant do the legwork.</h2>
-          <p class="lead">Open the AI you already use, set the two fields above, and paste the prompt in. It carries the rules, the taste bar, and the format.</p>
+          <p class="lead">Open the AI you already use, set the dietary field above, and paste the prompt in. It carries the rules, the taste bar, and the format.</p>
         </header>
 
         <div class="ai-howto reveal">
@@ -165,23 +165,19 @@
           <ol class="ai-steps">
             <li><strong>Open your AI.</strong> ChatGPT, Claude, Gemini, Meta AI — any assistant you already use. Start a fresh chat.</li>
             <li><strong>Copy the prompt.</strong> Use the button below. If the chat has a character limit, use the short version.</li>
-            <li><strong>Set and send.</strong> Fill in the players and dietary fields, copy the prompt, and send it.</li>
+            <li><strong>Set and send.</strong> Fill in the dietary field, copy the prompt, and send it.</li>
           </ol>
         </div>
 
         <div class="prompt-card reveal">
           <label class="prompt-label" for="gift-prompt">Paste-ready prompt</label>
           <div class="prompt-fields">
-            <label class="prompt-field" for="prompt-players">
-              <span>Players</span>
-              <input id="prompt-players" type="number" min="3" max="20" step="1" value="10" inputmode="numeric">
-            </label>
             <label class="prompt-field" for="prompt-dietary">
               <span>Dietary needs</span>
               <input id="prompt-dietary" type="text" maxlength="120" placeholder="e.g., no nuts, one vegetarian">
             </label>
           </div>
-          <p class="prompt-fields-note">These two fields rebuild the prompt below. Everything else is already set.</p>
+          <p class="prompt-fields-note">This field rebuilds the prompt below. Everything else is already set.</p>
           <textarea id="gift-prompt" class="prompt-input" spellcheck="false">
 # THE ULTIMATE FAMILY GIFT EXCHANGE CURATOR
 
@@ -190,7 +186,7 @@ You are a thoughtful, highly discerning gift curator. Find specific, genuinely d
 I want interesting, broadly appealing gifts: clever products, premium everyday items, and proven favorites. Gift-guide staples are welcome when they are genuinely good.
 
 ## THE TABLE
-- A mixed-age adult table: young adults through people in their 50s. No young kids. Players: [Edit: number of players].
+- A mixed-age adult table: young adults through people in their 50s. No young kids.
 - The table is in Raleigh, NC. Any experience must be within 20–30 miles of Raleigh; no travel-required gifts.
 - Each person brings one wrapped gift. The recipient is random.
 - Avoid anatomy-specific, highly personal, or strongly taste-specific items.
@@ -219,19 +215,15 @@ Explore unrelated categories, including:
 - Home design, entertaining, and unusual household items.
 - Hobbies, craftsmanship, and creative pursuits.
 - Practical tools and clever problem-solvers.
-- Local experiences, classes, and outings within 20–30 miles of Raleigh, NC.
+- Local experiences, classes, and outings.
 - Premium everyday upgrades.
 - Independent brands, small manufacturers, and regional specialties.
 - Familiar favorites that are simply very good.
 
 Aim for a good mix:
-- Most of the 15 should be things a broad range of adults would genuinely want. A few fresh finds are welcome, but broad appeal comes first.
 - Proven gift-guide picks are fine. Choose a specific, high-quality version rather than avoiding the category.
 - Don't give multiple variations of essentially the same product.
-- You can source from Amazon, Target, mainstream retailers, specialty shops, or independent makers. Amazon and Target are especially useful when the item is available there.
-- Familiar does not mean boring. A popular gift is a strong choice when the quality is real.
-
-Randomization: consider at least 30 diverse candidates, then choose the 15 with the broadest appeal and the least overlap. Prioritize broad appeal and variety over novelty.
+- You can source from mainstream retailers, specialty shops, or independent makers.
 
 ## QUALITY BAR (MOST IMPORTANT)
 
@@ -255,7 +247,6 @@ If not, reject it.
 - If you can browse, verify the product, price, and availability, and link the exact product page.
 - If you cannot browse, do not invent links, prices, or availability. Mark the price "estimated," name the retailer or maker, and give an exact search phrase. Prefer widely available products.
 - Give the price before tax and shipping; say if it is a sale price.
-- Do not invent prices, features, availability, or businesses.
 - If an idea does not meet the budget, replace it rather than quietly including it.
 
 ## OUTPUT
@@ -264,7 +255,7 @@ Give me exactly 15 ideas, three in each of these five categories:
 
 1. **Instantly Desirable:** Safe choices with broad appeal that are still interesting and premium.
 2. **Everyday Luxuries:** Exceptional upgrades to ordinary things.
-3. **Experiences &amp; Adventures:** Things to do, taste, explore, or learn within 20–30 miles of Raleigh, NC.
+3. **Experiences &amp; Adventures:** Things to do, taste, explore, or learn locally.
 4. **Makers &amp; Discoveries:** Artisan products, independent brands, regional specialties, and unusual craftsmanship.
 5. **Wildcards:** A few surprising, clever, or unconventional picks that still appeal broadly.
 
@@ -286,11 +277,7 @@ After the 15 ideas, identify:
 
 ## FINAL INSTRUCTIONS
 
-Be opinionated and selective. A little surprise is welcome, but broad appeal comes first.
-
-I'd rather have 15 genuinely good gifts that most of the table would want than 15 novelty items that only one person understands.
-
-Assume a mixed-age adult family table (young adults through their 50s) unless otherwise specified. Do not ask clarifying questions. Return the list directly, with no preamble.
+Be opinionated and selective. Do not ask clarifying questions. Return the list directly, with no preamble.
 </textarea>
 
           <div class="prompt-actions">
@@ -312,7 +299,7 @@ Assume a mixed-age adult family table (young adults through their 50s) unless ot
 
           <details class="prompt-short">
             <summary>Short version, for tools with a character limit</summary>
-            <p id="short-prompt-text">Suggest 15 specific, genuinely desirable gifts for a family gift exchange of [Edit: number of players] adults (young adults through their 50s). Dietary restrictions / allergies: [Edit: dietary restrictions / allergies]. The recipient is random, so every gift must appeal broadly. Hard rules: $40–$60 paid before tax, receipt required (aim for $45–$55, roughly $50; don't spend to the ceiling); one gift or one bundle; no cash, gift cards, or vouchers; no board games or tabletop games; no screens or screen-based entertainment; alcohol is allowed (sealed, legal); no clothing, shoes, or anything sized; no highly personal items; experiences must be within 20–30 miles of Raleigh, NC (no travel-required gifts, including national park passes). Favor broad appeal: proven gift-guide picks are welcome when the quality is real. Keep the list varied across categories and avoid multiple variations of the same product; a few fresh finds are fine, but most should be things most of the table would want. For each: a specific product, why it fits this adult table, approximate price before tax, where to find it (include Amazon or Target when available), and a raid rating out of 5 for how likely someone is to challenge for it. Avoid filler bundles and gifts that need extra purchases. If you cannot verify a link or price, say "estimated" and give a retailer plus an exact search phrase; never invent a URL or price. Finish with the three most fought-over ideas and the safest crowd-pleaser.</p>
+            <p id="short-prompt-text">Suggest 15 specific, genuinely desirable gifts for a family gift exchange of adults (young adults through their 50s). Dietary restrictions / allergies: [Edit: dietary restrictions / allergies]. The recipient is random, so every gift must appeal broadly. Hard rules: $40–$60 paid before tax, receipt required (aim for $45–$55, roughly $50; don't spend to the ceiling); one gift or one bundle; no cash, gift cards, or vouchers; no board games or tabletop games; no screens or screen-based entertainment; alcohol is allowed (sealed, legal); no clothing, shoes, or anything sized; no highly personal items; experiences must be within 20–30 miles of Raleigh, NC (no travel-required gifts, including national park passes). Favor broad appeal: proven gift-guide picks are welcome when the quality is real. Avoid multiple variations of the same product. For each: a specific product, why it fits this adult table, approximate price before tax, where to find it (include Amazon or Target when available), and a raid rating out of 5 for how likely someone is to challenge for it. Avoid filler bundles and gifts that need extra purchases. If you cannot verify a link or price, say "estimated" and give a retailer plus an exact search phrase; never invent a URL or price. Finish with the three most fought-over ideas and the safest crowd-pleaser.</p>
           </details>
         </div>
       </div>
@@ -451,6 +438,6 @@ Assume a mixed-age adult family table (young adults through their 50s) unless ot
     </div>
   </footer>
 
-  <script src="gifts.js?v=20261211-21" defer></script>
+  <script src="gifts.js?v=20261211-22" defer></script>
 </body>
 </html>

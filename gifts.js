@@ -15,17 +15,11 @@
     return;
   }
 
-  const playersInput = document.getElementById("prompt-players");
   const dietaryInput = document.getElementById("prompt-dietary");
   const shortEl = document.getElementById("short-prompt-text");
 
   const promptTemplate = prompt.value.trim();
   const shortTemplate = shortEl ? shortEl.textContent.trim() : "";
-
-  const players = () => {
-    const value = playersInput ? Number.parseInt(playersInput.value, 10) : 10;
-    return Number.isFinite(value) && value > 0 ? String(value) : "10";
-  };
 
   const dietary = () => {
     const value = dietaryInput ? dietaryInput.value.trim() : "";
@@ -33,9 +27,7 @@
   };
 
   const build = (template) =>
-    template
-      .replace(/\[Edit: number of players\]/g, players())
-      .replace(/\[Edit: dietary restrictions \/ allergies\]/g, dietary());
+    template.replace(/\[Edit: dietary restrictions \/ allergies\]/g, dietary());
 
   const updatePrompt = () => {
     prompt.value = build(promptTemplate);
@@ -44,9 +36,6 @@
     }
   };
 
-  if (playersInput) {
-    playersInput.addEventListener("input", updatePrompt);
-  }
   if (dietaryInput) {
     dietaryInput.addEventListener("input", updatePrompt);
   }
