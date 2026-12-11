@@ -23,12 +23,12 @@ Use a local server rather than double-clicking `index.html`; it keeps the Google
 
 ## Gift rules
 
-Every player brings one wrapped gift, with a receipt showing at least $50 paid before tax. The gift has to suit anyone at the table, and it stays wrapped until the raid.
+Every player brings one wrapped gift, with a receipt showing a paid value before tax between $75 and $100 (aim for $85). The gift has to suit anyone at the table, and it stays wrapped until the raid.
 
 - **No screens:** no movies, music, video games, DVDs, Blu-rays, or screen-first gadgets.
 - **No board games:** no board games or tabletop games (anything with a rulebook).
 - **No cash or gift cards:** no cash, gift cards, vouchers, or IOUs.
-- **Family-friendly if kids are playing:** no alcohol, nothing 18+.
+- **Alcohol is allowed:** a sealed bottle is fine. If it lands with someone who can't or doesn't want it, the host runs a no-questions trade at the end. No other 18+ gifts if kids are at the table.
 
 Need ideas? `gifts.html` has rules-safe examples, the anti-lame test, and a ready-to-paste AI prompt for gift tools.
 
@@ -128,7 +128,7 @@ Both exit non-zero on failure, so they can go straight into CI. The same poker e
 | `images/og-norse-pig.png` | 1200 × 630 social-share card |
 | `images/poker-cheatsheet.jpg` | Original hand-strength cheat sheet, linked from Round 1 |
 
-To change the minimum gift value, edit `GIFT_VALUE` at the top of `app.js` (currently `50`). The HTML contains a `50` fallback for no-JavaScript visitors; update those spans too if you make a permanent change.
+To change the target gift value, edit `GIFT_VALUE` at the top of `app.js` (currently `85`). The $75–$100 range is written into the HTML; update those spans too if you make a permanent change.
 
 To change the family names, edit the list in `family.js`. Both pages read from it: the home-page demo draws a random 5–8 player table from that bucket (always keeping one highlighted row as "You"), and the digital table prefills its setup with the same names. The game itself supports 3–10 players with one deck.
 

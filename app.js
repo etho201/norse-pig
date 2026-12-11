@@ -6,8 +6,8 @@
 (function () {
   "use strict";
 
-  /* Change this one number to update the minimum everywhere on the page. */
-  const GIFT_VALUE = 50;
+  /* Change this one number to update the target everywhere on the page. */
+  const GIFT_VALUE = 85;
 
   const P = window.NorsePigPoker;
   const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -29,12 +29,8 @@
   ---------------------------------------------------------------------- */
   function initGiftValue() {
     const value = String(GIFT_VALUE);
-    const plusTwenty = String(GIFT_VALUE + 20);
     $all(".giftValue").forEach((el) => {
       el.textContent = value;
-    });
-    $all(".giftValuePlus20").forEach((el) => {
-      el.textContent = plusTwenty;
     });
   }
 

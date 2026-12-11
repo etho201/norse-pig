@@ -18,7 +18,7 @@
   prompt.value = prompt.value.trim();
 
   const shortPrompt =
-    "Suggest 15 specific, genuinely desirable gifts for a family gift exchange. Mixed ages, random recipient, one wrapped gift per person. Hard rules: $50–80 paid before tax, receipt required; one gift or one bundle; no cash, gift cards, or vouchers; no board games or tabletop games; no screens or screen-based entertainment. For each: a specific product, why it fits, approximate price, where to find it, and a raid rating out of 5 for how likely someone is to challenge for it. Avoid clichés, filler bundles, and gifts that need extra purchases. Finish with the three most fought-over ideas and the safest crowd-pleaser.";
+    "Suggest 15 specific, genuinely desirable gifts for a family gift exchange. Mixed ages, random recipient, one wrapped gift per person. Hard rules: $75–$100 paid before tax, receipt required (aim for $85); one gift or one bundle; no cash, gift cards, or vouchers; no board games or tabletop games; no screens or screen-based entertainment; alcohol is allowed (sealed, with a no-questions trade-out). For each: a specific product, why it fits, approximate price, where to find it, and a raid rating out of 5 for how likely someone is to challenge for it. Avoid clichés, filler bundles, and gifts that need extra purchases. Finish with the three most fought-over ideas and the safest crowd-pleaser.";
 
   let statusTimer = 0;
 

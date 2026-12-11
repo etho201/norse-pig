@@ -1218,6 +1218,17 @@ html.js .reveal.is-visible {
   color: var(--ink);
 }
 
+.rule-card--wide {
+  grid-column: 1 / -1;
+  border-color: rgba(154, 116, 40, 0.3);
+  background: linear-gradient(120deg, rgba(201, 162, 74, 0.13), rgba(255, 253, 248, 0.9));
+}
+
+.rule-card--wide .rule-icon {
+  background: rgba(201, 162, 74, 0.22);
+  color: var(--gold-deep);
+}
+
 .alert-card {
   display: flex;
   gap: 0.9rem;
@@ -4476,6 +4487,15 @@ select.input {
   letter-spacing: -0.02em;
   line-height: 1.12;
   text-wrap: balance;
+}
+
+.end-trade-note {
+  max-width: 46ch;
+  margin: 1rem auto 0;
+  color: rgba(247, 240, 225, 0.68);
+  font-size: 0.78rem;
+  line-height: 1.6;
+  text-align: center;
 }
 
 .end-sub {

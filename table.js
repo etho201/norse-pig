@@ -1439,6 +1439,13 @@
     });
     panel.append(finalList);
 
+    const tradeNote = el(
+      "p",
+      "end-trade-note",
+      "Can’t take your gift home? The host runs a no-questions trade after the Keep."
+    );
+    panel.append(tradeNote);
+
     const actions = el("div", "panel-actions panel-actions--center");
     const again = button("btn btn-primary", "Play again", "cards");
     again.addEventListener("click", playAgain);
