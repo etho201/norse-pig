@@ -127,6 +127,8 @@ Both exit non-zero on failure, so they can go straight into CI. The same poker e
 | `images/norse-pig-hero-*.webp/jpg` | Optimized hero art (the original 3.1 MB PNG is still in `images/`) |
 | `images/og-norse-pig.png` | 1200 × 630 social-share card |
 | `images/poker-cheatsheet.jpg` | Original hand-strength cheat sheet, linked from Round 1 |
+| `favicon.ico`, `images/favicon-32.png`, `images/favicon-192.png` | Gold-boar browser icon and home-screen PNGs |
+| `images/favicon-preview.png` | Before/after favicon preview |
 
 To change the target gift value, edit `GIFT_VALUE` at the top of `app.js` (currently `85`). The $75–$100 range is written into the HTML; update those spans too if you make a permanent change.
 
