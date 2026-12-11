@@ -3496,6 +3496,24 @@ html.js .reveal.is-visible {
     height: 18px;
   }
 
+  .site-nav {
+    gap: 0.45rem;
+  }
+
+  .site-nav a {
+    font-size: 0.6rem;
+    letter-spacing: 0.05em;
+  }
+
+  /* The CTA is now a short Play or Rules label, so keep the word visible. */
+  .header-inner > a.btn-horn span {
+    display: inline;
+  }
+
+  .header-inner > a.btn-horn {
+    gap: 0.35rem;
+  }
+
   .hero-title {
     font-size: clamp(3.3rem, 18vw, 4.6rem);
   }
@@ -3602,12 +3620,12 @@ html.js .reveal.is-visible {
 /* ---------- Small-screen type safety ---------- */
 @media (max-width: 380px) {
   .site-nav {
-    gap: 0.65rem;
+    gap: 0.4rem;
   }
 
   .site-nav a {
-    font-size: 0.62rem;
-    letter-spacing: 0.07em;
+    font-size: 0.58rem;
+    letter-spacing: 0.04em;
   }
 
   .hero-stats strong {
@@ -4775,6 +4793,17 @@ select.input {
 }
 
 /* ---------- Responsive ---------- */
+@media (max-width: 360px) {
+  .site-nav {
+    gap: 0.35rem;
+  }
+
+  .site-nav a {
+    font-size: 0.56rem;
+    letter-spacing: 0.03em;
+  }
+}
+
 @media (max-width: 1020px) {
   .table-layout {
     grid-template-columns: minmax(0, 1fr) 290px;
