@@ -4270,16 +4270,7 @@ select.input {
   font-weight: 700;
 }
 
-.raid-hint--rematch {
-  display: inline-block;
-  padding: 0.18rem 0.45rem;
-  border: 1px solid rgba(154, 116, 40, 0.28);
-  border-radius: 6px;
-  background: rgba(201, 162, 74, 0.1);
-  color: var(--gold-deep);
-  font-size: 0.72rem;
-  font-weight: 700;
-}
+
 
 .target-list {
   display: grid;
@@ -4307,6 +4298,32 @@ select.input {
   border-color: var(--gold-deep);
   background: rgba(201, 162, 74, 0.09);
   transform: translateY(-1px);
+}
+
+.target-btn--blocked {
+  cursor: not-allowed;
+  border-style: dashed;
+  background: rgba(29, 42, 35, 0.025);
+  opacity: 0.68;
+}
+
+.target-btn--blocked:hover {
+  border-color: var(--line);
+  background: rgba(29, 42, 35, 0.025);
+  transform: none;
+}
+
+.target-blocked-tag {
+  padding: 0.14rem 0.42rem;
+  border: 1px solid rgba(158, 43, 37, 0.42);
+  border-radius: 999px;
+  background: rgba(158, 43, 37, 0.1);
+  color: var(--berry-dark);
+  font-size: 0.6rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  text-transform: uppercase;
 }
 
 .target-btn .icon {

@@ -836,21 +836,33 @@
             : `Challenge one of the ${targets.length} lower active seats, or pass.`
         )
       );
+    } else if (rematchOpponent) {
+      panel.append(
+        el(
+          "p",
+          "raid-hint raid-hint--none",
+          `You can't challenge ${rematchOpponent.name} twice in a row. Pass and retire.`
+        )
+      );
+    } else {
+      panel.append(
+        el("p", "raid-hint raid-hint--none", "No lower active seats are left. The only move is to pass and retire.")
+      );
+    }
 
-      if (rematchOpponent) {
-        panel.append(
-          el(
-            "p",
-            "raid-hint raid-hint--rematch",
-            `${rematchOpponent.name} is out of this turn's targets — no back-to-back duels.`
-          )
-        );
-      }
+    // Keep the barred opponent visible, but disabled and faded, in seat order.
+    const candidates = targets.map((player) => ({ player, blocked: false }));
+    if (rematchOpponent) {
+      candidates.push({ player: rematchOpponent, blocked: true });
+    }
+    candidates.sort((a, b) => a.player.rank - b.player.rank);
 
+    if (candidates.length) {
       const list = el("div", "target-list");
-      targets.forEach((target) => {
-        const targetButton = el("button", "target-btn");
+      candidates.forEach(({ player: target, blocked }) => {
+        const targetButton = el("button", `target-btn${blocked ? " target-btn--blocked" : ""}`);
         targetButton.type = "button";
+        targetButton.disabled = blocked;
         targetButton.append(el("span", "seat-chip", P.seatLabel(target.rank)));
 
         const text = el("span", "target-text");
@@ -860,26 +872,18 @@
           giftTag(target.gift ? target.gift.label : "a gift")
         );
         text.append(el("strong", null, target.name), holdingLine);
-        targetButton.append(text, svgIcon("swap"));
-        targetButton.addEventListener("click", () => runChallenge(actor, target));
+        targetButton.append(text);
+
+        if (blocked) {
+          targetButton.append(el("span", "target-blocked-tag", "No rematch"));
+        } else {
+          targetButton.append(svgIcon("swap"));
+          targetButton.addEventListener("click", () => runChallenge(actor, target));
+        }
+
         list.append(targetButton);
       });
       panel.append(list);
-    } else {
-      const lowerSeats = G.activePlayers(state).filter(
-        (player) => player.id !== actor.id && player.rank > actor.rank
-      );
-      panel.append(
-        el(
-          "p",
-          "raid-hint raid-hint--none",
-          rematchOpponent
-            ? `You can't challenge ${rematchOpponent.name} twice in a row. Pass and retire.`
-            : lowerSeats.length
-              ? "You can't challenge the same player twice in a row. Pass and retire."
-              : "No lower active seats are left. The only move is to pass and retire."
-        )
-      );
     }
 
     const passButton = el("button", "btn btn-outline btn-pass");
@@ -1635,7 +1639,7 @@
 
   function focusFirst(selectors) {
     for (const selector of selectors) {
-      const target = document.querySelector(selector);
+      const target = Array.from(document.querySelectorAll(selector)).find((element) => !element.disabled);
       if (target) {
         target.focus({ preventScroll: true });
         return;
