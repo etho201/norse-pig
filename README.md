@@ -23,7 +23,7 @@ Use a local server rather than double-clicking `index.html`; it keeps the Google
 
 ## Gift rules
 
-Every player brings one wrapped gift, with a receipt showing a paid value before tax between $75 and $100 (aim for $85). The gift has to suit anyone at the table, and it stays wrapped until the raid.
+Every player brings one wrapped gift, with a receipt showing a paid value before tax between $40 and $60 (aim for $45–$55, roughly $50). The gift has to suit anyone at the table, and it stays wrapped until the raid.
 
 - **No screens:** no movies, music, video games, DVDs, Blu-rays, or screen-first gadgets.
 - **No board games:** no board games or tabletop games (anything with a rulebook).
@@ -99,7 +99,7 @@ Both exit non-zero on failure, so they can go straight into CI. The same poker e
 
 1. **No horizontal scroll** at 1440, 1024, 820, and 390 px wide. The page should fit exactly.
 2. **Dealer demo**: press *Deal my fate* twice. Five cards flip and five to eight seat rows appear (A, K, Q, J, 10, 9, 8, 7), with a different table size and a fresh draw from the 19-name family bucket each time. The "You" row is highlighted, the badge shows the current player count, and the result line matches the seat. No console errors.
-3. **Checklist**: tick all six boxes. The meter reaches 100%, the message becomes "Boar-approved. Go wrap it.", and the wax seal appears.
+3. **Checklist**: tick all nine boxes. The meter reaches 100%, the message becomes "Boar-approved. Go wrap it.", and the wax seal appears.
 4. **Print**: press *Print the rules* (in *How to Play* or the footer). The print preview should hide the hero, nav, dealer, checklist, and footer, and show the gift rules, how-to-play, and all open House Rules. The URL should print in the header.
 5. **Skål**: press *Raise a horn* or *Skål!*. A toast appears and confetti fires. With **Reduce Motion** enabled in your OS, the confetti is skipped but the toast remains.
 6. **Keyboard**: Tab from the top. The skip link appears, focus outlines are visible, the checklist is operable, and the House Rules accordions open with Enter/Space.
@@ -131,7 +131,7 @@ Both exit non-zero on failure, so they can go straight into CI. The same poker e
 | `favicon.ico`, `images/favicon-32.png`, `images/favicon-192.png` | Gold-boar browser icon and home-screen PNGs |
 | `images/favicon-preview.png` | Before/after favicon preview |
 
-To change the target gift value, edit `GIFT_VALUE` at the top of `app.js` (currently `85`). The $75–$100 range is written into the HTML; update those spans too if you make a permanent change.
+To change the target gift value, edit `GIFT_VALUE` at the top of `app.js` (currently `50`). The $40–$60 range is written into the HTML; update those spans too if you make a permanent change.
 
 To change the family names, edit the list in `family.js`. Both pages read from it: the home-page demo draws a random 5–8 player table from that bucket (always keeping one highlighted row as "You"), and the digital table prefills its setup with the same names. The game itself supports 3–10 players with one deck.
 

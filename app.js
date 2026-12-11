@@ -7,7 +7,7 @@
   "use strict";
 
   /* Change this one number to update the target everywhere on the page. */
-  const GIFT_VALUE = 85;
+  const GIFT_VALUE = 50;
 
   const P = window.NorsePigPoker;
   const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
