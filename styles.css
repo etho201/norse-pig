@@ -1039,6 +1039,153 @@ html.js .reveal.is-visible {
 }
 
 /* ---------- Gift ---------- */
+/* ---------- Why we play ---------- */
+.why-section {
+  position: relative;
+  overflow: hidden;
+  border-top: 1px solid rgba(201, 162, 74, 0.28);
+  border-bottom: 1px solid rgba(201, 162, 74, 0.28);
+  background:
+    radial-gradient(900px 520px at 12% 0%, rgba(201, 162, 74, 0.14), transparent 60%),
+    linear-gradient(160deg, var(--pine-950), var(--pine-800));
+  color: var(--cream);
+}
+
+.why-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  gap: clamp(2rem, 5vw, 4rem);
+  align-items: center;
+}
+
+.why-copy h2 {
+  margin-top: 0.55rem;
+  color: var(--cream);
+  font-family: var(--font-display);
+  font-size: clamp(2.1rem, 4.4vw, 3.4rem);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.02;
+}
+
+.why-copy h2 em {
+  color: var(--gold-light);
+  font-style: italic;
+}
+
+.why-lead {
+  max-width: 560px;
+  margin-top: 1rem;
+  color: rgba(247, 240, 225, 0.84);
+  font-size: clamp(1.02rem, 1.5vw, 1.16rem);
+  line-height: 1.7;
+}
+
+.why-copy > p:not(.eyebrow):not(.why-lead):not(.why-signature) {
+  max-width: 560px;
+  margin-top: 0.8rem;
+  color: rgba(247, 240, 225, 0.72);
+  font-size: 0.95rem;
+  line-height: 1.7;
+}
+
+.why-signature {
+  margin-top: 1.2rem;
+  color: var(--gold-light);
+  font-family: var(--font-display);
+  font-size: 1.12rem;
+  font-style: italic;
+  line-height: 1.5;
+}
+
+.why-math {
+  padding: clamp(1.4rem, 3vw, 2rem);
+  border: 1px solid rgba(201, 162, 74, 0.45);
+  border-radius: var(--radius);
+  background: var(--cream);
+  color: var(--ink);
+  box-shadow: 0 26px 60px -38px rgba(0, 0, 0, 0.6);
+}
+
+.why-math-kicker {
+  margin-bottom: 0.35rem;
+  color: var(--gold-deep);
+  font-size: 0.66rem;
+  font-weight: 900;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.why-math-row {
+  display: grid;
+  gap: 0.12rem;
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.why-math-label {
+  color: var(--ink-soft);
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+
+.why-math-value {
+  color: var(--pine-800);
+  font-family: var(--font-display);
+  font-size: clamp(1.7rem, 3vw, 2.35rem);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.why-math-value--ouch {
+  color: var(--berry);
+}
+
+.why-math-note {
+  color: rgba(29, 42, 35, 0.78);
+  font-size: 0.76rem;
+  line-height: 1.45;
+}
+
+.why-math-arrow {
+  padding: 0.45rem 0;
+  color: var(--gold-deep);
+  font-size: 1.3rem;
+  line-height: 1;
+}
+
+.why-math-row--now {
+  border-bottom: 0;
+}
+
+.why-math-row--now .why-math-value {
+  color: var(--gold-deep);
+}
+
+.why-math-foot {
+  margin-top: 0.85rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--line-gold);
+  color: var(--gold-deep);
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+@media (max-width: 900px) {
+  .why-grid {
+    grid-template-columns: 1fr;
+    gap: 1.8rem;
+  }
+
+  .why-math {
+    max-width: 520px;
+  }
+}
+
+/* ---------- Gift ---------- */
 .gift-section {
   border-top: 1px solid rgba(154, 116, 40, 0.18);
   border-bottom: 1px solid rgba(154, 116, 40, 0.18);
