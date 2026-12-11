@@ -505,6 +505,7 @@
     const form = el("form", "order-form");
     const list = el("div", "order-list");
     const current = G.rankOrder(state);
+    const selects = [];
 
     current.forEach((player, index) => {
       const row = el("label", "order-row");
@@ -519,9 +520,47 @@
       });
       row.append(select);
       list.append(row);
+      selects.push(select);
+    });
+
+    // Picking a player who is already in another seat swaps the two players.
+    // Setting the other select programmatically does not fire its change event,
+    // so this cannot cascade.
+    const swapSeat = (changed) => {
+      const next = changed.value;
+      const previous = changed.dataset.current;
+      if (next === previous) {
+        return;
+      }
+      changed.dataset.current = next;
+
+      const other = selects.find((select) => select !== changed && select.value === next);
+      if (!other) {
+        return;
+      }
+
+      other.value = previous;
+      other.dataset.current = previous;
+
+      [changed, other].forEach((select) => {
+        const row = select.closest(".order-row");
+        if (!row) {
+          return;
+        }
+        row.classList.remove("is-swapped");
+        void row.offsetWidth;
+        row.classList.add("is-swapped");
+        window.setTimeout(() => row.classList.remove("is-swapped"), 650);
+      });
+    };
+
+    selects.forEach((select) => {
+      select.dataset.current = select.value;
+      select.addEventListener("change", () => swapSeat(select));
     });
 
     form.append(list);
+    form.append(el("p", "order-hint", "Choosing a player who is already in another seat swaps the two."));
 
     const errorEl = el("p", "form-error");
     errorEl.hidden = true;

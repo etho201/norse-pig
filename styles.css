@@ -4015,6 +4015,29 @@ select.input {
   grid-template-columns: auto minmax(0, 1fr);
   gap: 0.7rem;
   align-items: center;
+  margin: -0.15rem -0.2rem;
+  padding: 0.15rem 0.2rem;
+  border-radius: 10px;
+}
+
+.order-row.is-swapped {
+  animation: order-swap 0.65s ease;
+}
+
+@keyframes order-swap {
+  from {
+    background: rgba(201, 162, 74, 0.28);
+  }
+  to {
+    background: transparent;
+  }
+}
+
+.order-hint {
+  margin: 0.15rem 0 0;
+  color: var(--ink-soft);
+  font-size: 0.78rem;
+  line-height: 1.5;
 }
 
 .order-row .seat-chip {
