@@ -37,6 +37,7 @@
   let state = null;
   let duelView = null;
   let declareView = null;
+  let duelRevealPending = false;
   let draft = createDraft(DEFAULT_COUNT);
   let toastTimer = 0;
 
@@ -239,6 +240,10 @@
       return;
     }
 
+    if (!duelView) {
+      duelRevealPending = false;
+    }
+
     const pending = Boolean(state.pendingDecision);
     const declaring = Boolean(declareView);
 
@@ -264,6 +269,10 @@
 
     document.body.classList.toggle("modal-open", pending || declaring);
     renderSide();
+
+    if (duelRevealPending) {
+      playDuelReveal();
+    }
   }
 
   function panelHead(kicker, title, subtitle) {
@@ -554,6 +563,37 @@
      The Draw
   ------------------------------------------------------------------------ */
 
+  function cardCorner(card, bottom) {
+    const corner = el("div", "card-corner" + (bottom ? " card-corner--bottom" : ""));
+    corner.append(el("span", "card-rank", card.rank), el("span", "card-suit-small", card.suit));
+    return corner;
+  }
+
+  function cardSlot(card, revealed) {
+    const slot = el("div", "card-slot");
+    slot.setAttribute("role", "img");
+    slot.setAttribute("aria-label", card ? P.cardLabel(card) : "Face-down card");
+
+    const inner = el("div", "card-inner");
+    const back = el("div", "card-face card-back");
+    back.setAttribute("aria-hidden", "true");
+    inner.append(back);
+
+    if (card) {
+      const front = el("div", "card-face card-front" + (card.red ? " is-red" : ""));
+      front.setAttribute("aria-hidden", "true");
+      const center = el("div", "card-center", card.suit);
+      front.append(cardCorner(card, false), center, cardCorner(card, true));
+      inner.append(front);
+    }
+
+    slot.append(inner);
+    if (revealed) {
+      slot.classList.add("is-revealed");
+    }
+    return slot;
+  }
+
   function miniCard(card, large) {
     const node = el("span", `mini-card${large ? " mini-card--lg" : ""}${card.red ? " is-red" : ""}`);
     node.append(el("span", "mini-rank", card.rank), el("span", "mini-suit", card.suit));
@@ -585,6 +625,7 @@
       // rather than an ordinal that implies a fixed pick number.
       const isLast = index === order.length - 1;
       const row = el("li", `draw-row${index === 0 ? " is-top" : ""}`);
+      row.style.setProperty("--row-index", String(index));
       row.append(el("span", "seat-chip draw-seat", P.seatLabel(player.rank)));
 
       const info = el("div", "draw-info");
@@ -832,6 +873,7 @@
 
     try {
       duelView = G.challenge(state, actor.id, target.id);
+      duelRevealPending = Boolean(duelView.duel) && !prefersReducedMotion();
       save();
       render();
 
@@ -853,6 +895,7 @@
   function renderDuel() {
     const { duel, actor, target, challengerWins } = duelView;
     const manual = !duel;
+    const reveal = duelRevealPending && !manual;
     const pending = Boolean(state.pendingDecision);
     const swapped = duelView.defenderChoice === "swap";
     const panel = el("section", "panel raid-panel");
@@ -873,11 +916,29 @@
       duelEl.append(manualSide("Defender", target, !challengerWins, duelView.defenderSeat));
     } else {
       duelEl.append(
-        duelSide("Challenger", actor, duel.challengerCards, duel.challengerResult, challengerWins, duelView.challengerSeat, duel.extraCards)
+        duelSide(
+          "Challenger",
+          actor,
+          duel.challengerCards,
+          duel.challengerResult,
+          challengerWins,
+          duelView.challengerSeat,
+          duel.extraCards,
+          reveal
+        )
       );
       duelEl.append(el("div", "duel-vs", "VS"));
       duelEl.append(
-        duelSide("Defender", target, duel.targetCards, duel.targetResult, !challengerWins, duelView.defenderSeat, duel.extraCards)
+        duelSide(
+          "Defender",
+          target,
+          duel.targetCards,
+          duel.targetResult,
+          !challengerWins,
+          duelView.defenderSeat,
+          duel.extraCards,
+          reveal
+        )
       );
     }
     panel.append(duelEl);
@@ -943,6 +1004,9 @@
       );
       outcome.append(finalLine);
     }
+    if (reveal) {
+      outcome.classList.add("is-hidden");
+    }
     panel.append(outcome);
 
     if (!pending) {
@@ -955,6 +1019,9 @@
       });
       const nextRow = el("div", "panel-actions");
       nextRow.append(next);
+      if (reveal) {
+        nextRow.classList.add("is-hidden");
+      }
       panel.append(nextRow);
     }
 
@@ -1073,23 +1140,40 @@
     }
   }
 
-  function duelSide(role, player, cards, result, won, seatLabel, extraCards) {
-    const side = el("div", `duel-side${won ? " is-winner" : ""}`);
+  function duelSide(role, player, cards, result, won, seatLabel, extraCards, reveal) {
+    const side = el("div", "duel-side");
+    if (won) {
+      side.dataset.winner = "true";
+      if (!reveal) {
+        side.classList.add("is-winner");
+      }
+    }
     side.append(el("span", "duel-role", role));
 
     const nameLine = el("p", "duel-name");
     nameLine.append(el("strong", null, player.name), el("span", "seat-chip", seatLabel || P.seatLabel(player.rank)));
     side.append(nameLine);
 
-    const hand = el("div", "mini-hand mini-hand--lg");
-    cards.forEach((card) => hand.append(miniCard(card, true)));
+    const hand = el("div", "duel-cards");
+    cards.forEach((card) => hand.append(cardSlot(card, !reveal)));
     side.append(hand);
 
-    side.append(el("p", "duel-hand-name", result.name));
-    if (extraCards > 0) {
-      side.append(
-        el("p", "duel-tie-note", `${extraCards} extra card${extraCards === 1 ? "" : "s"} each — best five`)
-      );
+    const handName = el("p", "duel-hand-name", result.name);
+    const tieNote =
+      extraCards > 0
+        ? el("p", "duel-tie-note", `${extraCards} extra card${extraCards === 1 ? "" : "s"} each — best five`)
+        : null;
+
+    if (reveal) {
+      handName.classList.add("is-hidden");
+      if (tieNote) {
+        tieNote.classList.add("is-hidden");
+      }
+    }
+
+    side.append(handName);
+    if (tieNote) {
+      side.append(tieNote);
     }
     return side;
   }
@@ -1110,6 +1194,92 @@
     side.append(giftLine);
 
     return side;
+  }
+
+  // Reveal the dealt duel one card at a time, then show the result. Tie-break
+  // cards flip in as their own pair before the outcome appears.
+  function playDuelReveal() {
+    duelRevealPending = false;
+
+    const panel = document.querySelector(".raid-panel");
+    const sides = Array.from(document.querySelectorAll(".duel-side"));
+
+    const finish = () => {
+      if (!panel || !document.body.contains(panel)) {
+        return;
+      }
+      panel.querySelectorAll(".is-hidden").forEach((node) => node.classList.remove("is-hidden"));
+      panel
+        .querySelectorAll(".duel-side[data-winner='true']")
+        .forEach((side) => side.classList.add("is-winner"));
+    };
+
+    if (!panel || sides.length !== 2) {
+      finish();
+      return;
+    }
+
+    const challenger = Array.from(sides[0].querySelectorAll(".card-slot"));
+    const defender = Array.from(sides[1].querySelectorAll(".card-slot"));
+    const base = 5;
+    const extraPairs = Math.max(0, Math.min(challenger.length, defender.length) - base);
+
+    if (prefersReducedMotion()) {
+      challenger.concat(defender).forEach((slot) => slot.classList.add("is-revealed"));
+      finish();
+      return;
+    }
+
+    const timers = [];
+    const schedule = (fn, delay) => {
+      timers.push(
+        window.setTimeout(() => {
+          if (!document.body.contains(panel)) {
+            timers.forEach((timer) => window.clearTimeout(timer));
+            return;
+          }
+          fn();
+        }, delay)
+      );
+    };
+
+    let delay = 60;
+    const stagger = 75;
+
+    for (let i = 0; i < base; i += 1) {
+      const slot = challenger[i];
+      if (slot) {
+        schedule(() => slot.classList.add("is-revealed"), delay);
+      }
+      delay += stagger;
+    }
+
+    delay += 100;
+
+    for (let i = 0; i < base; i += 1) {
+      const slot = defender[i];
+      if (slot) {
+        schedule(() => slot.classList.add("is-revealed"), delay);
+      }
+      delay += stagger;
+    }
+
+    for (let i = 0; i < extraPairs; i += 1) {
+      delay += 450;
+      const extraChallenger = challenger[base + i];
+      const extraDefender = defender[base + i];
+      if (extraChallenger) {
+        schedule(() => extraChallenger.classList.add("is-revealed"), delay);
+      }
+      delay += 100;
+      if (extraDefender) {
+        schedule(() => extraDefender.classList.add("is-revealed"), delay);
+      }
+      delay += 100;
+    }
+
+    delay += 420;
+    schedule(finish, delay);
   }
 
   /* ------------------------------------------------------------------------
@@ -1208,6 +1378,7 @@
 
     try {
       duelView = G.declareChallenge(state, actor.id, target.id, winner);
+      duelRevealPending = false;
       declareView = null;
       save();
       render();

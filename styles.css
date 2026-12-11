@@ -3189,6 +3189,10 @@ html.js .reveal.is-visible {
   .snow {
     display: none;
   }
+
+  .draw-row {
+    animation: none;
+  }
 }
 
 /* ---------- Animations ---------- */
@@ -3985,6 +3989,22 @@ select.input {
   background: rgba(201, 162, 74, 0.09);
 }
 
+.draw-row {
+  animation: draw-row-in 0.4s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation-delay: calc(var(--row-index, 0) * 45ms);
+}
+
+@keyframes draw-row-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 .draw-seat {
   align-self: start;
   margin-top: 0.15rem;
@@ -4260,6 +4280,7 @@ select.input {
   border: 1px solid var(--line);
   border-radius: 13px;
   background: #fffdf8;
+  transition: border-color 0.3s ease, background-color 0.3s ease, box-shadow 0.3s ease;
 }
 
 .duel-side.is-winner {
@@ -4270,7 +4291,7 @@ select.input {
 
 .duel-role {
   color: var(--ink-soft);
-  font-size: 0.58rem;
+  font-size: 0.62rem;
   font-weight: 800;
   letter-spacing: 0.13em;
   text-transform: uppercase;
@@ -4315,6 +4336,59 @@ select.input {
   font-size: 0.66rem;
   font-weight: 700;
   text-align: center;
+}
+
+.duel-cards {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+  perspective: 1000px;
+}
+
+.duel-cards .card-slot {
+  width: clamp(38px, 4vw, 56px);
+  transform: none;
+}
+
+.duel-cards .card-slot + .card-slot {
+  margin-left: 0;
+}
+
+.duel-cards .card-slot:hover {
+  transform: translateY(-3px);
+}
+
+.duel-cards .card-rank {
+  font-size: clamp(0.62rem, 1vw, 0.85rem);
+}
+
+.duel-cards .card-center {
+  font-size: clamp(0.95rem, 1.8vw, 1.4rem);
+}
+
+.duel-cards .card-corner {
+  top: 4px;
+  left: 5px;
+}
+
+.duel-cards .card-corner--bottom {
+  top: auto;
+  right: 5px;
+  bottom: 4px;
+  left: auto;
+}
+
+.is-hidden {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.duel-hand-name,
+.duel-tie-note,
+.outcome,
+.panel-actions {
+  transition: opacity 0.35s ease;
 }
 
 .outcome {
