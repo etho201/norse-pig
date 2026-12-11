@@ -1116,14 +1116,21 @@ html.js .reveal.is-visible {
   text-transform: uppercase;
 }
 
-.why-math-row {
+.why-compare {
   display: grid;
-  gap: 0.12rem;
-  padding: 0.75rem 0;
-  border-bottom: 1px solid var(--line);
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 0.9rem;
+  align-items: start;
+  margin-top: 0.75rem;
 }
 
-.why-math-label {
+.why-compare-col {
+  display: grid;
+  gap: 0.15rem;
+  align-content: start;
+}
+
+.why-compare-label {
   color: var(--ink-soft);
   font-size: 0.66rem;
   font-weight: 800;
@@ -1131,55 +1138,51 @@ html.js .reveal.is-visible {
   text-transform: uppercase;
 }
 
-.why-math-value {
-  color: var(--pine-800);
+.why-compare-value {
   font-family: var(--font-display);
-  font-size: clamp(1.7rem, 3vw, 2.35rem);
+  font-size: clamp(2rem, 4vw, 2.8rem);
   font-weight: 600;
-  line-height: 1;
   letter-spacing: -0.02em;
+  line-height: 1;
 }
 
-.why-math-value--ouch {
+.why-compare-col--old .why-compare-value {
   color: var(--berry);
 }
 
-.why-math-note {
-  color: rgba(29, 42, 35, 0.78);
+.why-compare-col--new .why-compare-value {
+  color: var(--gold-deep);
+}
+
+.why-compare-detail {
+  color: rgba(29, 42, 35, 0.72);
   font-size: 0.76rem;
   line-height: 1.45;
 }
 
-.why-math-divider {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  padding: 0.8rem 0;
-  color: var(--gold-deep);
-  font-size: 0.62rem;
+.why-compare-vs {
+  display: grid;
+  place-items: center;
+  align-self: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: var(--gold);
+  color: var(--pine-900);
+  font-size: 0.58rem;
   font-weight: 900;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
+  letter-spacing: 0.08em;
 }
 
-.why-math-divider::before,
-.why-math-divider::after {
-  content: "";
-  flex: 1;
-  height: 1px;
-  background: var(--line-gold);
-}
+@media (max-width: 520px) {
+  .why-compare {
+    grid-template-columns: 1fr;
+    gap: 0.55rem;
+  }
 
-.why-math-divider span {
-  flex: none;
-}
-
-.why-math-row--now {
-  border-bottom: 0;
-}
-
-.why-math-row--now .why-math-value {
-  color: var(--gold-deep);
+  .why-compare-vs {
+    justify-self: center;
+  }
 }
 
 .why-math-foot {
