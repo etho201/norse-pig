@@ -15,10 +15,43 @@
     return;
   }
 
-  prompt.value = prompt.value.trim();
+  const playersInput = document.getElementById("prompt-players");
+  const dietaryInput = document.getElementById("prompt-dietary");
+  const shortEl = document.getElementById("short-prompt-text");
 
-  const shortPrompt =
-    "Suggest 15 specific, genuinely desirable gifts for a family gift exchange of adults (young adults through their 50s). The recipient is random, so every gift must appeal broadly. Hard rules: $40–$60 paid before tax, receipt required (aim for $45–$55, roughly $50; don't spend to the ceiling); one gift or one bundle; no cash, gift cards, or vouchers; no board games or tabletop games; no screens or screen-based entertainment; alcohol is allowed (sealed, legal); no clothing, shoes, or anything sized; no highly personal items; experiences must be within 20–30 miles of Raleigh, NC (no travel-required gifts, including national park passes). Favor broad appeal: proven gift-guide picks are welcome when the quality is real. Keep the list varied across categories and avoid multiple variations of the same product; a few fresh finds are fine, but most should be things most of the table would want. For each: a specific product, why it fits this adult table, approximate price before tax, where to find it (include Amazon or Target when available), and a raid rating out of 5 for how likely someone is to challenge for it. Avoid filler bundles and gifts that need extra purchases. If you cannot verify a link or price, say 'estimated' and give a retailer plus an exact search phrase; never invent a URL or price. Finish with the three most fought-over ideas and the safest crowd-pleaser.";
+  const promptTemplate = prompt.value.trim();
+  const shortTemplate = shortEl ? shortEl.textContent.trim() : "";
+
+  const players = () => {
+    const value = playersInput ? Number.parseInt(playersInput.value, 10) : 10;
+    return Number.isFinite(value) && value > 0 ? String(value) : "10";
+  };
+
+  const dietary = () => {
+    const value = dietaryInput ? dietaryInput.value.trim() : "";
+    return value || "none";
+  };
+
+  const build = (template) =>
+    template
+      .replace(/\[Edit: number of players\]/g, players())
+      .replace(/\[Edit: dietary restrictions \/ allergies\]/g, dietary());
+
+  const updatePrompt = () => {
+    prompt.value = build(promptTemplate);
+    if (shortEl) {
+      shortEl.textContent = build(shortTemplate);
+    }
+  };
+
+  if (playersInput) {
+    playersInput.addEventListener("input", updatePrompt);
+  }
+  if (dietaryInput) {
+    dietaryInput.addEventListener("input", updatePrompt);
+  }
+
+  updatePrompt();
 
   let statusTimer = 0;
 
@@ -77,7 +110,9 @@
 
   if (copyShort) {
     copyShort.addEventListener("click", () => {
-      copyText(shortPrompt, "Short prompt");
+      if (shortTemplate) {
+        copyText(build(shortTemplate), "Short prompt");
+      }
     });
   }
 })();

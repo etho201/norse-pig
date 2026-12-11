@@ -1183,6 +1183,10 @@ html.js .reveal.is-visible {
   .why-compare-vs {
     justify-self: center;
   }
+
+  .prompt-fields {
+    grid-template-columns: 1fr;
+  }
 }
 
 .why-math-foot {
@@ -5458,6 +5462,46 @@ body.modal-open {
   font-family: var(--font-display);
   font-size: 1.05rem;
   font-weight: 600;
+}
+
+.prompt-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.8rem;
+  margin-top: 0.8rem;
+}
+
+.prompt-field {
+  display: grid;
+  gap: 0.3rem;
+  color: var(--ink);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.prompt-field input {
+  width: 100%;
+  padding: 0.6rem 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: #fffefb;
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 0.88rem;
+  font-weight: 400;
+}
+
+.prompt-field input:focus-visible {
+  outline: 2px solid var(--gold-deep);
+  outline-offset: 2px;
+}
+
+.prompt-fields-note {
+  margin: 0.5rem 0 0;
+  color: var(--ink-soft);
+  font-size: 0.76rem;
+  line-height: 1.5;
 }
 
 .prompt-input {
