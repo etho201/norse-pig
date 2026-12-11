@@ -1262,6 +1262,7 @@ html.js .reveal.is-visible {
 .checklist-card {
   display: grid;
   grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  scroll-margin-top: 90px;
   gap: clamp(1.3rem, 3.5vw, 2.5rem);
   margin-top: clamp(1.8rem, 3.5vw, 2.6rem);
   padding: clamp(1.5rem, 3vw, 2.3rem);
