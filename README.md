@@ -28,8 +28,9 @@ Every player brings one wrapped gift, with a receipt showing a paid value before
 - **No screens:** no movies, music, video games, DVDs, Blu-rays, or screen-first gadgets.
 - **No board games:** no board games or tabletop games (anything with a rulebook).
 - **No clothing:** no jackets, shirts, hoodies, shoes, or anything sized — everyone is a different size.
-- **No cash or gift cards:** no cash, gift cards, vouchers, or IOUs.
-- **Alcohol is allowed:** a sealed bottle is fine. If it lands with someone who can't or doesn't want it, the host runs a no-questions trade at the end. No other 18+ gifts if kids are at the table.
+- **No live animals:** no pets or livestock as gifts.
+- **No cash or gift cards:** no cash, gift cards, open vouchers, or IOUs. A specific booked experience counts.
+- **Alcohol is allowed:** a sealed bottle is fine. If it lands with someone who can't or doesn't want it, the host runs a no-questions trade at the end.
 
 Need ideas? `gifts.html` has rules-safe examples, the anti-lame test, and a ready-to-paste prompt for any AI assistant.
 
