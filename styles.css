@@ -4172,6 +4172,17 @@ select.input {
   font-weight: 700;
 }
 
+.raid-hint--rematch {
+  display: inline-block;
+  padding: 0.18rem 0.45rem;
+  border: 1px solid rgba(154, 116, 40, 0.28);
+  border-radius: 6px;
+  background: rgba(201, 162, 74, 0.1);
+  color: var(--gold-deep);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
 .target-list {
   display: grid;
   gap: 0.4rem;

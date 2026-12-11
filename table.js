@@ -730,6 +730,22 @@
 
     const targets = G.legalTargets(state, actor.id);
 
+    // Name the opponent who is barred by the no-rematch rule, so the missing
+    // target is explained rather than simply absent.
+    let rematchOpponent = null;
+    if (state.lastDuel) {
+      const otherId =
+        state.lastDuel.a === actor.id
+          ? state.lastDuel.b
+          : state.lastDuel.b === actor.id
+            ? state.lastDuel.a
+            : null;
+      const other = otherId ? G.playerById(state, otherId) : null;
+      if (other && other.active && other.rank > actor.rank) {
+        rematchOpponent = other;
+      }
+    }
+
     if (targets.length) {
       panel.append(
         el(
@@ -740,6 +756,16 @@
             : `Challenge one of the ${targets.length} lower active seats, or pass.`
         )
       );
+
+      if (rematchOpponent) {
+        panel.append(
+          el(
+            "p",
+            "raid-hint raid-hint--rematch",
+            `${rematchOpponent.name} is out of this turn's targets — no back-to-back duels.`
+          )
+        );
+      }
 
       const list = el("div", "target-list");
       targets.forEach((target) => {
@@ -767,9 +793,11 @@
         el(
           "p",
           "raid-hint raid-hint--none",
-          lowerSeats.length
-            ? "You can't challenge the same player twice in a row. Pass and retire."
-            : "No lower active seats are left. The only move is to pass and retire."
+          rematchOpponent
+            ? `You can't challenge ${rematchOpponent.name} twice in a row. Pass and retire.`
+            : lowerSeats.length
+              ? "You can't challenge the same player twice in a row. Pass and retire."
+              : "No lower active seats are left. The only move is to pass and retire."
         )
       );
     }

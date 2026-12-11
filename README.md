@@ -135,4 +135,6 @@ This is already a GitHub Pages site: repo `etho201/norse-pig`, branch `main`, se
 
 The `.nojekyll` file at the root tells Pages to serve the files as-is instead of running Jekyll.
 
+GitHub Pages caches assets for ten minutes. Both HTML files reference `styles.css` and the scripts with a `?v=` query; bump that value on each deploy (`styles.css?v=…` plus the script tags in `index.html` and `table.html`) so returning visitors fetch the new files instead of a cached copy.
+
 Any static host will also work — Netlify, Cloudflare Pages, Vercel, S3, or a plain web server — because the whole app is `index.html` + CSS + JS + images. GitHub Pages is the simplest fit.
