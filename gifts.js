@@ -60,12 +60,12 @@
   const copyText = async (text, label) => {
     try {
       await navigator.clipboard.writeText(text);
-      showStatus(`${label} copied. Paste it into the gift tool.`);
+      showStatus(`${label} copied. Paste it into your AI chat.`);
     } catch (error) {
       const copied = fallbackCopy(text);
       showStatus(
         copied
-          ? `${label} copied. Paste it into the gift tool.`
+          ? `${label} copied. Paste it into your AI chat.`
           : `Select the ${label.toLowerCase()} and copy it manually.`
       );
     }

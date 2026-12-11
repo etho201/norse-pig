@@ -5162,6 +5162,58 @@ body.modal-open {
   line-height: 1.6;
 }
 
+.ai-howto {
+  margin-top: 1.6rem;
+  padding: 1.3rem 1.6rem;
+  border: 1px solid var(--line-gold);
+  border-radius: 16px;
+  background: rgba(255, 253, 248, 0.82);
+  box-shadow: var(--shadow-soft);
+}
+
+.ai-howto .eyebrow {
+  margin-bottom: 0.65rem;
+}
+
+.ai-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.ai-steps li {
+  position: relative;
+  padding-left: 2.2rem;
+  color: var(--ink-soft);
+  font-size: 0.86rem;
+  line-height: 1.65;
+}
+
+.ai-steps li::before {
+  counter-increment: step;
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: grid;
+  place-items: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  border-radius: 50%;
+  background: var(--gold);
+  color: var(--pine-900);
+  font-size: 0.72rem;
+  font-weight: 900;
+}
+
+.ai-steps strong {
+  color: var(--ink);
+}
+
 .prompt-card {
   margin-top: 1.6rem;
   padding: clamp(1.2rem, 3vw, 2rem);
@@ -5490,8 +5542,13 @@ body.modal-open {
   .criteria-grid,
   .idea-grid,
   .trap-grid,
-  .test-grid {
+  .test-grid,
+  .ai-steps {
     grid-template-columns: 1fr;
+  }
+
+  .ai-steps {
+    gap: 0.7rem;
   }
 
   .page-hero h1 {
