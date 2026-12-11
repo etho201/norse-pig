@@ -1528,7 +1528,7 @@ html.js .reveal.is-visible {
   grid-column: 1 / -1;
   align-items: center;
   gap: 0.8rem 1rem;
-  padding-top: 1rem;
+  padding-top: 1.2rem;
   border-top: 1px solid var(--line);
 }
 
