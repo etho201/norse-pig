@@ -1,6 +1,6 @@
 # Norse Pig
 
-An original Thomsen family Christmas gift exchange — poker luck, a pile of wrapped gifts, and a little Danish hygge — redesigned as a festive site with a rules page and a digital table.
+An original Thomsen family Christmas gift exchange — poker luck, a pile of wrapped gifts, and a little Danish hygge — redesigned as a festive site with a rules page, a gift guide, and a digital table.
 
 Deploys to: <https://etho201.github.io/norse-pig/>
 
@@ -16,9 +16,21 @@ python3 -m http.server 8000
 Then open:
 
 - <http://localhost:8000/> — the rules and the story of the game.
+- <http://localhost:8000/gifts.html> — gift ideas, the anti-lame framework, and the AI prompt.
 - <http://localhost:8000/table.html> — the digital table.
 
 Use a local server rather than double-clicking `index.html`; it keeps the Google Fonts, relative image paths, and the print behaviour closer to the GitHub Pages version.
+
+## Gift rules
+
+Every player brings one wrapped gift, with a receipt showing at least $50 paid before tax. The gift has to suit anyone at the table, and it stays wrapped until the raid.
+
+- **No screens:** no movies, music, video games, DVDs, Blu-rays, or screen-first gadgets.
+- **No board games:** no board games or tabletop games (anything with a rulebook).
+- **No cash or gift cards:** no cash, gift cards, vouchers, or IOUs.
+- **Family-friendly if kids are playing:** no alcohol, nothing 18+.
+
+Need ideas? `gifts.html` has rules-safe examples, the anti-lame test, and a ready-to-paste AI prompt for gift tools.
 
 ## The digital table
 
@@ -101,12 +113,14 @@ Both exit non-zero on failure, so they can go straight into CI. The same poker e
 | File | What it does |
 | --- | --- |
 | `index.html` | Rules and story page |
+| `gifts.html` | Gift guide: rules-safe ideas, anti-lame framework, AI prompt |
 | `table.html` | The digital table |
-| `styles.css` | Entire visual system for both pages, responsive rules, print stylesheet |
+| `styles.css` | Entire visual system for all three pages, responsive rules, print stylesheet |
 | `poker.js` | Dependency-free five-card poker evaluator (browser + Node) |
 | `game.js` | The Draw / The Raid state machine: seats, gifts, turn order, declared duels, log (browser + Node) |
 | `family.js` | The shared 19-name family bucket used by both pages |
 | `app.js` | Gift value, scroll reveals, nav state, dealer demo, checklist, snow, confetti, print |
+| `gifts.js` | Copy-to-clipboard for the gift prompt, footer year |
 | `table.js` | Table interface: setup, manual seat order, draw, raid, declared duels, roster, saga |
 | `tests/poker.test.js` | Node test suite for `poker.js` |
 | `tests/game.test.js` | Node test suite for `game.js` |

@@ -27,7 +27,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..900;1,9..144,400..900&amp;family=Nunito+Sans:ital,opsz,wght@0,6..12,300..900;1,6..12,300..900&amp;display=swap" rel="stylesheet" media="print" onload="this.media='all'">
   <noscript><link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..900;1,9..144,400..900&amp;family=Nunito+Sans:ital,opsz,wght@0,6..12,300..900;1,6..12,300..900&amp;display=swap" rel="stylesheet"></noscript>
-  <link rel="stylesheet" href="styles.css?v=20261211-2">
+  <link rel="stylesheet" href="styles.css?v=20261211-3">
 
   <script type="application/ld+json">
   {
@@ -154,6 +154,7 @@
       <nav class="site-nav" aria-label="Primary">
         <a href="#spirit">The Game</a>
         <a href="#gift">The Gift</a>
+        <a href="gifts.html">Gift Ideas</a>
         <a href="#play">How to Play</a>
         <a href="#notes">House Rules</a>
         <a href="table.html">Play</a>
@@ -321,7 +322,7 @@
               <span class="price-stamp">No receipt, no seat</span>
             </div>
             <p class="gift-fine">Spend more if you like. Spend less and the boar gets grumpy.</p>
-            <p class="gift-tip"><svg class="icon" aria-hidden="true"><use href="#icon-sparkle"/></svg> The real test: bring something you&rsquo;d be delighted to take home.</p>
+            <p class="gift-tip"><svg class="icon" aria-hidden="true"><use href="#icon-sparkle"/></svg> The real test: bring something you&rsquo;d be delighted to take home. <a href="gifts.html">Need ideas? Start here.</a></p>
           </div>
 
           <div class="gift-rules">
@@ -357,10 +358,24 @@
               <div class="rule-icon"><svg class="icon" aria-hidden="true"><use href="#icon-screen-off"/></svg></div>
               <div>
                 <h3>No screens</h3>
-                <p>No movies, music, video games, DVDs, or Blu-rays. Board games are welcome. Yes, a board game is technically media. You know what we mean.</p>
+                <p>No movies, music, video games, DVDs, Blu-rays, or screen-first gadgets. If it needs a screen to be the gift, it stays home.</p>
+              </div>
+            </article>
+            <article class="rule-card reveal" style="--delay: 220ms">
+              <div class="rule-icon"><svg class="icon" aria-hidden="true"><use href="#icon-cards"/></svg></div>
+              <div>
+                <h3>No board games</h3>
+                <p>Board games and tabletop games are out this year — anything with a rulebook. Yes, we know they&rsquo;re not screens. Still no.</p>
               </div>
             </article>
             <article class="rule-card reveal" style="--delay: 240ms">
+              <div class="rule-icon"><svg class="icon" aria-hidden="true"><use href="#icon-coin"/></svg></div>
+              <div>
+                <h3>No cash, no gift cards</h3>
+                <p>Cash, gift cards, vouchers, and IOUs are not gifts. They meet the value and dodge the point. Bring something someone has to unwrap and decide about.</p>
+              </div>
+            </article>
+            <article class="rule-card reveal" style="--delay: 260ms">
               <div class="rule-icon"><svg class="icon" aria-hidden="true"><use href="#icon-gift"/></svg></div>
               <div>
                 <h3>Everyone&rsquo;s welcome</h3>
@@ -379,7 +394,7 @@
           <div class="checklist-head">
             <p class="eyebrow"><span>Before you wrap</span></p>
             <h3>The Yule-readiness check</h3>
-            <p>Six small checks. One very smug boar.</p>
+            <p>Eight small checks. One very smug boar.</p>
           </div>
 
           <fieldset class="checklist">
@@ -412,15 +427,25 @@
             <label class="check">
               <input type="checkbox" data-check>
               <span class="check-box" aria-hidden="true"><svg class="icon" focusable="false"><use href="#icon-check"/></svg></span>
-              <span class="check-text">It&rsquo;s screen-free (board games welcome).</span>
+              <span class="check-text">It&rsquo;s screen-free.</span>
+            </label>
+            <label class="check">
+              <input type="checkbox" data-check>
+              <span class="check-box" aria-hidden="true"><svg class="icon" focusable="false"><use href="#icon-check"/></svg></span>
+              <span class="check-text">It&rsquo;s not a board game.</span>
+            </label>
+            <label class="check">
+              <input type="checkbox" data-check>
+              <span class="check-box" aria-hidden="true"><svg class="icon" focusable="false"><use href="#icon-check"/></svg></span>
+              <span class="check-text">It&rsquo;s not cash, a gift card, or a voucher.</span>
             </label>
           </fieldset>
 
           <div class="checklist-status">
-            <div class="meter" role="progressbar" aria-label="Gift readiness" aria-valuemin="0" aria-valuemax="6" aria-valuenow="0" aria-valuetext="0 of 6 checks complete" id="check-meter">
+            <div class="meter" role="progressbar" aria-label="Gift readiness" aria-valuemin="0" aria-valuemax="8" aria-valuenow="0" aria-valuetext="0 of 8 checks complete" id="check-meter">
               <span class="meter-fill" id="check-fill"></span>
             </div>
-            <p id="check-message" aria-live="polite">0 of 6 ready.</p>
+            <p id="check-message" aria-live="polite">0 of 8 ready.</p>
             <div class="ready-seal" id="ready-seal" aria-hidden="true">
               <svg class="icon" focusable="false"><use href="#icon-crown"/></svg>
               <span>Boar<br>approved</span>
@@ -429,6 +454,16 @@
         </div>
 
         <p class="host-note reveal"><strong>Host&rsquo;s note:</strong> playing with kids? Add a family-friendly rule before the first deal — no alcohol, no grown-up-only gifts. Say it in the invitation so nobody has to guess. <a href="#notes">See the fine print.</a></p>
+
+        <a class="gift-guide-cta reveal" href="gifts.html">
+          <span class="gift-guide-icon" aria-hidden="true"><svg class="icon"><use href="#icon-sparkle"/></svg></span>
+          <span class="gift-guide-text">
+            <span class="eyebrow"><span>Need ideas?</span></span>
+            <strong>Open the gift guide</strong>
+            <span>Rules-safe ideas, the anti-lame test, and a ready-to-paste AI prompt.</span>
+          </span>
+          <svg class="icon gift-guide-arrow" aria-hidden="true"><use href="#icon-arrow"/></svg>
+        </a>
       </div>
     </section>
 
@@ -755,12 +790,12 @@
           <details class="note reveal">
             <summary>
               <span class="note-num">06</span>
-              <span class="note-title">Receipts, cash, gift cards, and handmade gifts.</span>
+              <span class="note-title">Receipts, banned gifts, and handmade gifts.</span>
               <svg class="icon icon-chevron" aria-hidden="true"><use href="#icon-chevron"/></svg>
             </summary>
             <div class="note-body">
               <p>Surrendering the receipt makes returns impossible and can reveal exactly what you paid. A friendlier version: the host inspects receipts, and everyone includes a gift receipt when possible. If gifts swap, the gift receipt travels with the gift.</p>
-              <p>The original rules don&rsquo;t ban cash or gift cards. If you want thoughtful physical gifts, say so in the invitation. Same for handmade gifts, which can&rsquo;t produce a receipt — decide whether the host will accept a written value instead.</p>
+              <p>Cash, gift cards, vouchers, board games, and screens are all banned in this house. Say it in the invitation so nobody wastes a trip. Same for handmade gifts, which can&rsquo;t produce a receipt — decide whether the host will accept a written value instead.</p>
             </div>
           </details>
 
@@ -810,6 +845,7 @@
       <nav class="footer-nav" aria-label="Footer">
         <a href="#spirit">The Game</a>
         <a href="#gift">The Gift</a>
+        <a href="gifts.html">Gift Ideas</a>
         <a href="#play">How to Play</a>
         <a href="#notes">House Rules</a>
         <a href="table.html">The Digital Table</a>
@@ -835,8 +871,8 @@
   <div class="toast" id="skal-toast" role="status" aria-live="polite"></div>
   <canvas class="confetti" id="confetti" aria-hidden="true"></canvas>
 
-  <script src="poker.js?v=20261211-2" defer></script>
-  <script src="family.js?v=20261211-2" defer></script>
-  <script src="app.js?v=20261211-2" defer></script>
+  <script src="poker.js?v=20261211-3" defer></script>
+  <script src="family.js?v=20261211-3" defer></script>
+  <script src="app.js?v=20261211-3" defer></script>
 </body>
 </html>
