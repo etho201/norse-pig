@@ -1492,9 +1492,9 @@
     const actions = el("div", "panel-actions panel-actions--center");
     const again = button("btn btn-primary", "Play again", "cards");
     again.addEventListener("click", playAgain);
-    const fresh = button("btn btn-outline btn-small", "New table", "people");
+    const fresh = button("btn btn-ghost btn-small", "New table", "people");
     fresh.addEventListener("click", resetGame);
-    const printButton = button("btn btn-outline btn-small", "Print results", "print");
+    const printButton = button("btn btn-ghost btn-small", "Print results", "print");
     printButton.addEventListener("click", () => window.print());
     actions.append(again, fresh, printButton);
     panel.append(actions);

@@ -4368,6 +4368,10 @@ select.input {
   justify-content: center;
 }
 
+.end-panel .panel-actions {
+  gap: 0.8rem;
+}
+
 /* ---------- Raid ---------- */
 .raid-status {
   display: flex;
@@ -5070,6 +5074,14 @@ select.input {
 
   .panel-actions .btn {
     flex: 1 1 auto;
+  }
+
+  .end-panel .panel-actions .btn {
+    flex: 1 1 0;
+  }
+
+  .end-panel .panel-actions .btn:first-child {
+    flex-basis: 100%;
   }
 }
 
